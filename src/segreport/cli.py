@@ -1,0 +1,117 @@
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from . import __version__
+from .config import RunConfig
+from .errors import SegreportError
+from .pipeline import run_report
+from .report.demo import make_demo
+
+
+def _parse_int_list(value: str | None, name: str) -> tuple[int, ...] | None:
+    if value is None:
+        return None
+    parts = [p.strip() for p in value.split(',') if p.strip()]
+    if not parts:
+        raise ValueError(f'{name} expects a comma-separated list of integers')
+    try:
+        return tuple(int(p) for p in parts)
+    except ValueError as exc:
+        raise ValueError(f'{name} expects comma-separated integers, got {value!r}') from exc
+
+
+def _parse_float_list(value: str | None) -> tuple[float, ...] | None:
+    if value is None:
+        return None
+    parts = [p.strip() for p in value.split(',') if p.strip()]
+    if not parts:
+        raise ValueError('--spacing expects one or two positive numbers')
+    try:
+        return tuple(float(p) for p in parts)
+    except ValueError as exc:
+        raise ValueError(f'--spacing expects numbers, got {value!r}') from exc
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog='segreport',
+        description='Turn segmentation predictions into a self-contained evaluation report.',
+    )
+    parser.add_argument('--version', action='version', version=f'%(prog)s {__version__}')
+    sub = parser.add_subparsers(dest='command', required=True)
+
+    r = sub.add_parser('report', help='Evaluate GT/pred mask directories and write a report.')
+    r.add_argument('--gt', required=True, type=Path, help='Directory with ground-truth masks (.png or .nii/.nii.gz).')
+    r.add_argument('--pred', required=True, type=Path, help='Directory with predicted masks; paired by relative stem.')
+    r.add_argument('--out', required=True, type=Path, help='Output directory for report.html and tables.')
+    r.add_argument('--images', type=Path, default=None, help='Optional 2D image directory used as overlay background.')
+    r.add_argument('--labels', default=None, help='Comma-separated label ids; default: union of non-ignore labels in the data.')
+    r.add_argument('--ignore', default=None, help='Comma-separated labels to exclude from evaluation.')
+    r.add_argument('--spacing', default=None, help='2D spacing row[,col] in mm; default 1,1 px (assumed). NIfTI uses header spacing.')
+    r.add_argument('--top-k', type=int, default=5, help='Number of worst cases per label for each ranking (default 5).')
+    r.add_argument('--bootstrap', type=int, default=1000, help='Bootstrap resamples for 95%% CI (default 1000; 0 disables).')
+    r.add_argument('--seed', type=int, default=0, help='Random seed for bootstrap (default 0).')
+    r.add_argument('--lang', choices=['en', 'zh'], default='en', help='Report language (default en).')
+
+    d = sub.add_parser('demo', help='Generate deterministic synthetic demo data and reports.')
+    d.add_argument('--out', required=True, type=Path, help='Output directory for demo data and reports.')
+    d.add_argument('--lang', choices=['en', 'zh'], default='en', help='Report language (default en).')
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == 'report':
+        try:
+            labels = _parse_int_list(args.labels, '--labels')
+            ignore = _parse_int_list(args.ignore, '--ignore') or ()
+            spacing = _parse_float_list(args.spacing)
+            if spacing is not None and len(spacing) not in (1, 2):
+                raise ValueError('--spacing expects one or two positive numbers')
+            if args.top_k < 1:
+                raise ValueError('--top-k must be >= 1')
+            if args.bootstrap < 0:
+                raise ValueError('--bootstrap must be >= 0')
+        except ValueError as exc:
+            parser.error(str(exc))
+        config = RunConfig(
+            gt_dir=args.gt,
+            pred_dir=args.pred,
+            out_dir=args.out,
+            images_dir=args.images,
+            labels=labels,
+            ignore_labels=ignore,
+            spacing=spacing,
+            top_k=args.top_k,
+            bootstrap=args.bootstrap,
+            seed=args.seed,
+            lang=args.lang,
+        )
+        try:
+            paths = run_report(config)
+        except SegreportError as exc:
+            print(f'error: {exc}', file=sys.stderr)
+            return 1
+        print(f'report: {paths["report"]}')
+        print(f'metrics: {paths["metrics_csv"]}')
+        print(f'summary: {paths["summary_csv"]}')
+        print(f'json: {paths["metrics_json"]}')
+        return 0
+
+    if args.command == 'demo':
+        try:
+            paths = make_demo(args.out, lang=args.lang)
+        except SegreportError as exc:
+            print(f'error: {exc}', file=sys.stderr)
+            return 1
+        print(f'report_2d: {paths["report_2d"]}')
+        print(f'report_3d: {paths["report_3d"]}')
+        return 0
+
+    parser.error(f'unknown command: {args.command}')
+    return 2

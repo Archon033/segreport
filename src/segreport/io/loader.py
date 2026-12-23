@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from ..config import RunConfig
+from ..errors import DataValidationError
+from .nifti import load_nifti_mask
+from .pairing import CasePaths
+from .png import load_png_mask, load_rgb_image
+
+
+@dataclass
+class LoadedCase:
+    gt: np.ndarray
+    pred: np.ndarray
+    spacing: tuple[float, ...]
+    image: np.ndarray | None
+    warnings: list[str]
+
+
+def binary_mask(mask: np.ndarray, label: int, ignore: tuple[int, ...]) -> np.ndarray:
+    if ignore:
+        valid = ~np.isin(mask, ignore)
+        return (mask == label) & valid
+    return mask == label
+
+
+def known_labels(mask: np.ndarray, ignore: tuple[int, ...]) -> set[int]:
+    vals = np.unique(mask)
+    vals = vals[vals != 0]
+    if ignore:
+        vals = vals[~np.isin(vals, ignore)]
+    return {int(v) for v in vals.tolist()}
+
+
+def load_case(case: CasePaths, kind: str, config: RunConfig) -> LoadedCase:
+    warnings: list[str] = []
+    if kind == 'png':
+        gt = load_png_mask(case.gt_path)
+        pred = load_png_mask(case.pred_path)
+        if gt.shape != pred.shape:
+            raise DataValidationError(f'{case.case_id}: GT shape {gt.shape} != pred shape {pred.shape}')
+        if config.spacing is None:
+            spacing: tuple[float, ...] = (1.0, 1.0)
+        else:
+            raw = tuple(float(v) for v in config.spacing)
+            if len(raw) == 1:
+                spacing = (raw[0], raw[0])
+            elif len(raw) == 2:
+                spacing = raw
+            else:
+                raise DataValidationError('2D --spacing expects one or two positive numbers (row[,col])')
+            if any((not np.isfinite(v)) or v <= 0 for v in spacing):
+                raise DataValidationError('spacing values must be finite and positive')
+        image = None
+        if case.image_path is not None:
+            image = load_rgb_image(case.image_path)
+            if image.shape[:2] != gt.shape:
+                raise DataValidationError(f'{case.case_id}: image shape {image.shape[:2]} != mask shape {gt.shape}')
+        return LoadedCase(gt=gt, pred=pred, spacing=spacing, image=image, warnings=warnings)
+    if kind == 'nifti':
+        if config.spacing is not None:
+            raise DataValidationError('--spacing is only for 2D PNG runs; NIfTI spacing is read from the header')
+        if case.image_path is not None:
+            raise DataValidationError('images are only supported for 2D PNG runs')
+        gt_m = load_nifti_mask(case.gt_path)
+        pred_m = load_nifti_mask(case.pred_path)
+        if gt_m.data.shape != pred_m.data.shape:
+            raise DataValidationError(f'{case.case_id}: GT shape {gt_m.data.shape} != pred shape {pred_m.data.shape}')
+        gt_s = np.asarray(gt_m.spacing, dtype=float)
+        pred_s = np.asarray(pred_m.spacing, dtype=float)
+        if not np.allclose(gt_s, pred_s, rtol=1e-3, atol=1e-4):
+            raise DataValidationError(
+                f'{case.case_id}: GT spacing {tuple(gt_s)} != pred spacing {tuple(pred_s)}; resampling is not supported'
+            )
+        if tuple(gt_m.orientation) != tuple(pred_m.orientation):
+            warnings.append(
+                f'{case.case_id}: GT and pred orientation differ ({gt_m.orientation} vs {pred_m.orientation}); no resampling applied'
+            )
+        if not np.allclose(gt_m.affine, pred_m.affine, rtol=1e-3, atol=1e-3):
+            warnings.append(f'{case.case_id}: GT and pred affine matrices differ; no resampling applied')
+        return LoadedCase(gt=gt_m.data, pred=pred_m.data, spacing=tuple(float(v) for v in gt_s), image=None, warnings=warnings)
+    raise DataValidationError(f'unsupported input kind: {kind}')

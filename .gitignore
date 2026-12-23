@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+demo_out/
+.coverage
+*.nii.gz
+*.nii
+pytest-of-*/
+.segreport-mpl-cache/
+segreport-mpl-cache/
+matplotlib-*/
