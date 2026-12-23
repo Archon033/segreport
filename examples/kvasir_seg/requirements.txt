@@ -1,0 +1,4 @@
+# PyTorch is only needed for the Kvasir-SEG example (not a dependency of the segreport package).
+# CPU wheel:   pip install torch
+# CUDA wheel:  pip install torch --index-url https://download.pytorch.org/whl/cu128
+torch>=2.0

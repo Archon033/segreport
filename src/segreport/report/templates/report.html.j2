@@ -19,7 +19,7 @@
     <div><dt>{{ t.version }}</dt><dd>{{ version }}</dd></div>
     <div><dt>{{ t.input_type }}</dt><dd>{{ kind }}</dd></div>
     <div><dt>{{ t.labels }}</dt><dd>{{ labels_text }}</dd></div>
-    <div><dt>{{ t.spacing }}</dt><dd>{{ spacing_text }}</dd></div>
+    <div class="wide"><dt>{{ t.spacing }}</dt><dd>{{ spacing_text }}</dd></div>
   </dl>
   {% if note %}<div class="note" role="note">{{ note }}</div>{% endif %}
   {% if warnings %}<div class="warnings" role="note"><p class="warnings-title">{{ t.warnings }}</p><ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}

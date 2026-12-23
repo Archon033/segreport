@@ -14,3 +14,7 @@ pytest-of-*/
 segreport-mpl-cache/
 matplotlib-*/
 .review/
+examples/kvasir_seg/data/
+examples/kvasir_seg/runs/
+examples/kvasir_seg/eval/
+examples/kvasir_seg/results/*.html

@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from segreport import __version__
 from segreport.config import RunConfig
 from segreport.errors import DataValidationError
 from segreport.io.nifti import save_nifti_mask
@@ -171,7 +172,7 @@ def test_summary_csv_content(basic):
 
 def test_metrics_json_structure(basic):
     j = basic['json']
-    assert j['tool']['name'] == 'segreport' and j['tool']['version'] == '0.1.0'
+    assert j['tool']['name'] == 'segreport' and j['tool']['version'] == __version__
     assert j['kind'] == 'png'
     assert j['labels'] == [1, 2]
     assert j['config']['labels'] == [1, 2]

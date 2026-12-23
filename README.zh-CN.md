@@ -21,7 +21,8 @@
 - **单文件离线 HTML**：图表为内联 SVG，叠加图为 base64 内嵌 PNG；无脚本、无外部字体或资源请求。
 - **中英文报告**（`--lang en|zh`），默认英文。
 - **CSV + JSON** 输出（`metrics.csv`、`summary.csv`、`metrics.json`）便于二次分析。
-- **确定性合成演示**：`segreport demo` 几秒内生成 2D/3D 数据与两份报告。
+- **确定性合成演示**：`segreport demo` 几秒内生成 2D/3D 数据、两份单报告和一份对比报告。
+- **真实公开数据案例**：[`examples/kvasir_seg`](examples/kvasir_seg) 在 Kvasir-SEG 息肉数据上训练两个小型 U-Net 并用 `report`/`compare` 评测；实测结果与失效分析见 [`docs/CASE_STUDY_KVASIR.md`](docs/CASE_STUDY_KVASIR.md)。数据、权重与预测不入库，数据集仅限研究与教育用途。
 
 ## 安装
 
@@ -136,6 +137,27 @@ A 是基线，B 是候选，差值统一为 Δ = B − A。
 
 完整定义、胜负方向与并列规则见 [`docs/METRICS.md`](docs/METRICS.md)。
 
+## 真实公开数据案例：Kvasir-SEG 息肉分割
+
+[`examples/kvasir_seg`](examples/kvasir_seg) 在公开的 Kvasir-SEG（1000 张内镜图 + 1000 张掩码）上做了一次真实的配对比较：固定 800/200 案例级划分（随机种子 0），训练同一个 **482,737 参数**的小型 U-Net 两种配置：
+
+- **A**：BCE，15 epochs，无增强；
+- **B**：BCE + soft Dice，25 epochs，水平/垂直翻转与 90° 旋转增强。
+
+![Kvasir-SEG 实测对比报告首屏](docs/screenshots/kvasir_compare.png)
+
+实测（200 个测试案例；Windows + RTX 4070，torch 2.11.0+cu128；内镜无物理间距，HD95/ASD 单位为 256×256 网格上的像素）：
+
+| 指标 | n_pairs | A 均值 | B 均值 | Δ = B − A | 配对 95% CI | B 更好 / A 更好 / 持平 |
+| --- | --- | --- | --- | --- | --- | --- |
+| DSC（越高越好） | 200 | 0.5491 | 0.6817 | **+0.1326** | [+0.0978, +0.1692] | 140 / 57 / 3 |
+| HD95（px，越低越好） | 196 | 58.1454 | 59.7378 | +1.5924 | [−4.4135, +7.3222] | 105 / 91 / 0 |
+| ASD（px，越低越好） | 196 | 23.1402 | 20.5715 | −2.5687 | [−5.3210, +0.0264] | 119 / 77 / 0 |
+
+B 的重叠指标明显更好（DSC、IoU、Recall、Precision 的配对 Δ 95% CI 都不跨 0），**但边界指标没有同步变好**：平均 HD95 反而略高且 CI 跨 0；B 虽然在 105/196 对里 HD95 更低，但少数大幅变差的案例把均值拉高。真实叠加图显示，B 在部分案例中产生了远离病灶的红色假阳性小岛；有一个案例 B 的 DSC 从 0.0263 大幅提升到 0.7442，HD95 却从 39.00 px 恶化到 154.90 px。完整六项指标、全部 200 例的配对数据、真实最差案例的逐图分析与限制见 [`docs/CASE_STUDY_KVASIR.md`](docs/CASE_STUDY_KVASIR.md)。
+
+> 这是单次划分、单次训练的小型案例研究，不是 SOTA，也不是消融实验（B 同时改变了损失、训练轮数与增强）。数据仅限研究/教育用途，商业使用需书面许可；必须引用 Jha et al., MMM 2020。数据、权重、预测 PNG 不入库，仓库只提交 `results/` 中的指标表、报告与叠加图。
+
 ## 指标与口径
 
 完整定义、公式和空集决策表见 [`docs/METRICS.md`](docs/METRICS.md)。简要版：
@@ -189,13 +211,18 @@ src/segreport/
   analysis.py       bootstrap CI、汇总、最差案例选择
   io/               配对、PNG、NIfTI、掩码加载
   report/           i18n、图表、渲染、演示、HTML 模板（含 compare 渲染与共享样式）
-docs/               DESIGN.md、METRICS.md、ORAL_DEFENSE.md、BACKLOG.md
+examples/kvasir_seg/  Kvasir-SEG 真实案例：下载、训练、预测、评测脚本与 results/
+docs/               DESIGN.md、METRICS.md、STYLE.md、CASE_STUDY_KVASIR.md、ORAL_DEFENSE.md、BACKLOG.md
 tests/              100 个 pytest 测试
 ```
 
+## 口述验收与讲解
+
+[`docs/ORAL_DEFENSE.md`](docs/ORAL_DEFENSE.md) 分三层：**产品验收 6 题**（附参考答案和“在报告里看哪里”，不需要写代码）、**一页白话原理速览**（数据流、指标直觉、空集规则表、bootstrap、3D 切片）、**面试技术 15 题**（明确标注为面试准备，不是验收，附学习顺序）。文末有 5 道请你用自己的话回答的验收题。
+
 ## 路线图
 
-v0.1.0 刻意不做的想法记录在 [`docs/BACKLOG.md`](docs/BACKLOG.md)；没有具体需求不进入版本。
+已完成与仍待评估的想法记录在 [`docs/BACKLOG.md`](docs/BACKLOG.md)；没有具体需求不进入版本。v0.2.0 的变化见 [`CHANGELOG.md`](CHANGELOG.md)。
 
 ## 许可证
 

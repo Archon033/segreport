@@ -3,8 +3,11 @@
 ## Goal
 Turn segmentation ground truth (GT) and predictions into a self-contained evaluation report: metrics, confidence intervals, worst-case examples and error analysis.
 
-## Non-goals (v0.1)
-No training/inference, no DICOM, no GeoTIFF, no detection, no multi-model comparison, no DOCX/PDF export, no GUI, no LLM integration, no resampling/registration.
+## Status
+v0.2.0 adds a paired baseline-vs-candidate comparison (`segreport compare`) and a paper/technical-report visual language; the single-report evaluation remains as in v0.1.0.
+
+## Non-goals
+No training/inference inside the package, no DICOM, no GeoTIFF, no detection metrics, no DOCX/PDF export, no GUI, no LLM integration, no resampling/registration. The Kvasir-SEG example trains models with PyTorch in `examples/` only; PyTorch is not a package dependency.
 
 ## Data flow
 CLI -> config validation -> case discovery/pairing -> per-case loading (PNG/NIfTI) -> per-label binary masks -> metrics -> analysis -> charts/overlays -> HTML + CSV/JSON.
@@ -16,14 +19,17 @@ CLI -> config validation -> case discovery/pairing -> per-case loading (PNG/NIfT
 - `metrics.py`: DSC, IoU, Precision, Recall, HD95, ASD with explicit empty-case policy.
 - `analysis.py`: aggregation, bootstrap CI, worst-case selection.
 - `pipeline.py`: orchestrate a run, collect warnings, call renderer.
-- `report/`: Jinja2 HTML template, matplotlib charts (inline SVG), overlays (PNG), demo generator, i18n strings.
-- `cli.py`: `segreport report`, `segreport demo`.
+- `compare.py`: paired comparison of prediction sets A (baseline) and B (candidate); reuses discovery/loading/metrics from report mode, adds paired summaries with a paired bootstrap CI, win/tie and undefined counts, degradation ranking.
+- `report/`: Jinja2 HTML templates (`report.html.j2`, `compare.html.j2`) sharing `paper.css`, matplotlib charts (inline SVG), overlays (PNG), `render.py` / `render_compare.py`, demo generator, i18n strings.
+- `cli.py`: `segreport report`, `segreport compare`, `segreport demo`.
+- `examples/kvasir_seg/`: optional real-data case study scripts (download, train, predict, evaluate); not part of the installable package.
 
 ## Key decisions
 - Per-label one-vs-rest evaluation; ignore labels are removed (set to background) before metrics.
 - Empty-case convention and HD95/ASD definitions are documented in `docs/METRICS.md` and covered by tests.
 - 2D: PNG integer label masks; spacing optional (`--spacing row,col`, default 1x1 px, marked assumed). 3D: NIfTI label volumes; spacing from header; shape/spacing mismatch is an error; affine difference is a warning (no resampling).
-- Outputs: `report.html` (self-contained, offline), `metrics.csv`, `summary.csv`, `metrics.json`, `overlays/*.png`.
+- Outputs: `report.html` (self-contained, offline), `metrics.csv`, `summary.csv`, `metrics.json`, `overlays/*.png`; compare mode writes `compare.html`, `compare.csv`, `compare.json`, `overlays/*.png` (A/B side by side).
+- Report visual language: single-column paper/technical report, no gradients/shadows/rounded cards/scripts/external assets; tokens and banned list in `docs/STYLE.md`, guarded by `tests/test_report_style.py`.
 - Report language: `--lang en|zh`.
 - Dependencies: numpy, scipy, nibabel, Pillow, Jinja2, matplotlib; no GPU, no network at runtime.
 

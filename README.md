@@ -23,7 +23,8 @@ Most evaluation scripts stop at a mean Dice. `segreport` is a small CLI for the 
 - **One offline HTML file**: charts are inline SVG, overlays are embedded base64 PNGs; no scripts, no fonts or assets fetched from the network.
 - **English / Chinese** report (`--lang en|zh`).
 - **CSV + JSON** outputs (`metrics.csv`, `summary.csv`, `metrics.json`) for further analysis.
-- **Deterministic synthetic demo**: `segreport demo` generates 2D and 3D cases and both reports in a few seconds.
+- **Deterministic synthetic demo**: `segreport demo` generates 2D and 3D cases, both single reports and a comparison report in a few seconds.
+- **Real public-data case study**: [`examples/kvasir_seg`](examples/kvasir_seg) trains two small U-Nets on Kvasir-SEG polyps and evaluates them with `report` and `compare`; measured results and failure analysis are in [`docs/CASE_STUDY_KVASIR.md`](docs/CASE_STUDY_KVASIR.md). Data, weights and predictions are not committed; the dataset is for research and education only.
 
 ## Install
 
@@ -138,6 +139,27 @@ A is the baseline, B the candidate, and every difference is Δ = B − A.
 
 Definitions, direction of wins and tie handling are in [`docs/METRICS.md`](docs/METRICS.md).
 
+## Real public-data case study: Kvasir-SEG polyp segmentation
+
+[`examples/kvasir_seg`](examples/kvasir_seg) runs one real paired comparison on the public Kvasir-SEG dataset (1000 endoscopic images + 1000 masks): one fixed 800/200 case-level split (seed 0), one small **482,737-parameter** U-Net, two configurations:
+
+- **A**: BCE, 15 epochs, no augmentation;
+- **B**: BCE + soft Dice, 25 epochs, horizontal/vertical flips and 90° rotations.
+
+![Kvasir-SEG comparison report, first screen](docs/screenshots/kvasir_compare.png)
+
+Measured on the 200 test cases (Windows + RTX 4070, torch 2.11.0+cu128; endoscopy has no physical pixel spacing, so HD95/ASD are in pixels of the 256×256 evaluation grid):
+
+| Metric | n_pairs | Mean A | Mean B | Δ = B − A | Paired 95% CI | B better / A better / tie |
+| --- | --- | --- | --- | --- | --- | --- |
+| DSC (higher is better) | 200 | 0.5491 | 0.6817 | **+0.1326** | [+0.0978, +0.1692] | 140 / 57 / 3 |
+| HD95 (px, lower is better) | 196 | 58.1454 | 59.7378 | +1.5924 | [−4.4135, +7.3222] | 105 / 91 / 0 |
+| ASD (px, lower is better) | 196 | 23.1402 | 20.5715 | −2.5687 | [−5.3210, +0.0264] | 119 / 77 / 0 |
+
+B clearly improves the overlap metrics (the paired Δ 95% CIs for DSC, IoU, Recall and Precision all exclude 0), **but the boundary metrics do not improve in step**: mean HD95 is slightly higher and its CI crosses 0. B does have a lower HD95 in 105 of 196 pairs, yet a few large regressions pull the mean up. The real overlays show that B produced small red false-positive islands far from the lesions; in one case B's DSC improved from 0.0263 to 0.7442 while HD95 got worse from 39.00 px to 154.90 px. All six metrics, all 200 paired cases, per-case overlay analysis and limitations are in [`docs/CASE_STUDY_KVASIR.md`](docs/CASE_STUDY_KVASIR.md).
+
+> This is a small case study with one split and one training run. It is not a state-of-the-art result and not an ablation: B changes the loss, the number of epochs and the augmentation together. The dataset is for research and education only; commercial use needs written permission; cite Jha et al., MMM 2020. Data, weights and prediction PNGs are not committed; only the metrics tables, reports and overlays under `results/` are.
+
 ## Metrics and rules
 
 Full definitions, formulas, and the empty-case decision table are in [`docs/METRICS.md`](docs/METRICS.md). The short version:
@@ -191,13 +213,18 @@ src/segreport/
   analysis.py       bootstrap CI, summaries, worst-case selection
   io/               pairing, PNG, NIfTI, mask loading
   report/           i18n, charts, render, compare render, demo, HTML templates and shared paper.css
-docs/               DESIGN.md, METRICS.md, ORAL_DEFENSE.md, BACKLOG.md
+examples/kvasir_seg/  Kvasir-SEG real case study: download, train, predict, evaluate, results/
+docs/               DESIGN.md, METRICS.md, STYLE.md, CASE_STUDY_KVASIR.md, ORAL_DEFENSE.md, BACKLOG.md
 tests/              100 pytest tests
 ```
 
+## Oral walkthrough
+
+[`docs/ORAL_DEFENSE.md`](docs/ORAL_DEFENSE.md) is written for a non-coder owner: six product-acceptance questions with reference answers and where to look in the report, a one-page plain-language primer on the metrics and the flow, plus fifteen interview-style technical questions (explicitly marked as interview preparation, not acceptance).
+
 ## Roadmap
 
-Planned ideas that are deliberately out of scope for v0.1.0 live in [`docs/BACKLOG.md`](docs/BACKLOG.md). Nothing is accepted into a release without a concrete user need.
+Delivered and still-open ideas are tracked in [`docs/BACKLOG.md`](docs/BACKLOG.md). Changes in v0.2.0 are listed in [`CHANGELOG.md`](CHANGELOG.md). Nothing is accepted into a release without a concrete user need.
 
 ## License
 

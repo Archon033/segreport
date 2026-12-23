@@ -21,8 +21,6 @@ table.compare-pairs td:last-child { text-align: left; max-width: 320px; min-widt
 .side-line { margin: 5px 0 0; font-size: 12.5px; line-height: 1.45; font-variant-numeric: tabular-nums; color: #3f3a35; }
 .side-tag { font-family: "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; font-weight: 700; font-size: 11.5px; color: var(--ink); margin-right: 2px; }
 .degrade figcaption { margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: #3f3a35; }
-.metadata .wide { grid-column: 1 / -1; }
-@media (min-width: 760px) { .metadata .wide { grid-column: span 2; } }
 @media (max-width: 640px) { .gallery-pairs { grid-template-columns: 1fr; gap: 22px; } }
 @media print { .gallery-pairs { grid-template-columns: repeat(2, 1fr); } }
 </style>
@@ -40,7 +38,7 @@ table.compare-pairs td:last-child { text-align: left; max-width: 320px; min-widt
     <div><dt>{{ t.labels }}</dt><dd>{{ labels_text }}</dd></div>
     <div class="wide"><dt>{{ t.baseline }}</dt><dd>{{ baseline_dir }}</dd></div>
     <div class="wide"><dt>{{ t.candidate }}</dt><dd>{{ candidate_dir }}</dd></div>
-    <div><dt>{{ t.spacing }}</dt><dd>{{ spacing_text }}</dd></div>
+    <div class="wide"><dt>{{ t.spacing }}</dt><dd>{{ spacing_text }}</dd></div>
   </dl>
   {% if note %}<div class="note" role="note">{{ note }}</div>{% endif %}
   {% if warnings %}<div class="warnings" role="note"><p class="warnings-title">{{ t.warnings }}</p><ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
