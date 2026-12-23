@@ -2,6 +2,8 @@ from __future__ import annotations
 
 STRINGS: dict[str, dict] = {
     'en': {
+        'masthead': 'Technical report',
+        'figure': 'Figure',
         'title': 'Segmentation Evaluation Report',
         'subtitle': 'Metrics, confidence intervals and worst-case error analysis',
         'generated': 'Generated (UTC)',
@@ -70,6 +72,8 @@ STRINGS: dict[str, dict] = {
         ],
     },
     'zh': {
+        'masthead': '技术报告',
+        'figure': '图',
         'title': '分割评测报告',
         'subtitle': '指标、置信区间与最差案例错误分析',
         'generated': '生成时间（UTC）',

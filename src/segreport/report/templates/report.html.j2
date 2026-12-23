@@ -5,75 +5,89 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ t.title }} — segreport</title>
 <style>
-:root { --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#f1f5f9; --card:#ffffff; --accent:#0f766e; --accent-soft:#ccfbf1; }
+:root { --paper:#fbfaf7; --ink:#1c1917; --body:#292524; --muted:#57534e; --rule:#d6d3d1; --hair:#e7e2d9; --accent:#8a2f1f; --tint:#f4eee2; --code:#f0ebe1; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin:0; background:var(--bg); color:var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; line-height:1.6; font-size:15px; }
-.page { max-width: 1180px; margin: 0 auto; padding: 28px 22px 56px; }
-.hero { background: linear-gradient(135deg, #0f172a 0%, #134e4a 55%, #0f766e 100%); color:#f8fafc; border-radius: 18px; padding: 30px 32px; box-shadow: 0 18px 40px rgba(15,23,42,.18); }
-.eyebrow { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color:#99f6e4; font-weight: 700; }
-h1 { margin: 8px 0 6px; font-size: 30px; line-height: 1.25; letter-spacing: -.01em; }
-.subtitle { margin: 0 0 18px; color: #cbd5e1; font-size: 15px; }
-.meta { display:flex; flex-wrap:wrap; gap: 8px 10px; }
-.meta span { background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.16); padding: 4px 10px; border-radius: 999px; font-size: 12.5px; color:#e2e8f0; }
-.notice { margin-top: 16px; background: #fef3c7; color: #78350f; border-left: 4px solid #f59e0b; padding: 10px 14px; border-radius: 8px; font-size: 13.5px; }
-.warnings { margin-top: 14px; background: #fff7ed; color:#7c2d12; border-left: 4px solid #fb923c; padding: 10px 14px; border-radius: 8px; font-size: 13px; }
-.warnings ul { margin: 6px 0 0; padding-left: 18px; }
-section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; margin-top: 20px; box-shadow: 0 6px 20px rgba(15,23,42,.04); }
-h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.01em; }
-h3 { margin: 18px 0 8px; font-size: 15px; }
-.muted { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
-.chip { display:inline-block; background: var(--accent-soft); color:#115e59; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: 600; margin-left: 6px; }
-table.data { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-table.data th { text-align: left; background: #f8fafc; color:#475569; font-weight: 600; font-size: 12.5px; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-table.data td { padding: 8px 10px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
-table.data tr:last-child td { border-bottom: 0; }
-table.data tr:hover td { background: #f8fafc; }
-.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
-table.compact td, table.compact th { padding: 7px 9px; font-size: 12.7px; }
-.label-block + .label-block { margin-top: 20px; }
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-figure.chart { margin: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 8px; background: #fff; }
-.chart-svg svg { width: 100%; height: auto; display: block; }
-figcaption { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
-.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-figure.case-card { margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
-figure.case-card img { width: 100%; height: auto; display: block; background: #0f172a; }
-figure.case-card figcaption { padding: 9px 11px 10px; font-size: 12.7px; color: #334155; line-height: 1.5; }
-strong { color: var(--ink); }
-.reproduce { margin-top: 16px; font-size: 12.5px; color:#334155; overflow-wrap: anywhere; }
-code { background: #f1f5f9; padding: 2px 6px; border-radius: 6px; font-size: 12px; }
-footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 24px; }
-ul { margin: 6px 0 0; padding-left: 20px; }
-li { margin: 4px 0; }
-@media (max-width: 640px) { .page { padding: 14px 12px 40px; } .hero { padding: 22px 20px; } h1 { font-size: 24px; } section { padding: 18px 16px; } }
-@media print { body { background: #fff; } .page { max-width: none; padding: 0; } section { box-shadow: none; break-inside: avoid; } .hero { box-shadow: none; } }
+body { margin:0; background:var(--paper); color:var(--body); font-family: Georgia, "Times New Roman", "Songti SC", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC", serif; font-size:16px; line-height:1.66; }
+.page { max-width: 1000px; margin: 0 auto; padding: 40px 36px 60px; }
+a { color: var(--accent); }
+.masthead { border-top: 3px solid var(--ink); padding-top: 24px; }
+.doc-line { display:flex; gap: 8px; align-items:baseline; margin: 0 0 18px; font-family: "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.doc-line .brand { color: var(--ink); font-weight: 700; letter-spacing: .14em; }
+h1 { margin: 0 0 6px; font-size: 34px; line-height: 1.22; font-weight: 700; letter-spacing: -0.005em; color: var(--ink); }
+.subtitle { margin: 0 0 18px; font-size: 17px; font-style: italic; color: var(--muted); }
+.metadata { display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 28px; margin: 0; padding: 13px 0 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.metadata dt { font-family: "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; font-size: 12px; letter-spacing: .05em; color: var(--muted); font-weight: 600; margin-bottom: 1px; }
+.metadata dd { margin: 0; font-family: Consolas, "Liberation Mono", Menlo, "Courier New", monospace; font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.note { margin: 18px 0 0; padding: 11px 16px; border: 1px solid #c9b89a; background: var(--tint); font-size: 14.5px; }
+.warnings { margin: 14px 0 0; padding: 11px 16px; border: 1px solid #c9a98a; background: #f7efe5; font-size: 13.5px; }
+.warnings-title { margin: 0; font-weight: 700; }
+.warnings ul { margin: 4px 0 0; padding-left: 20px; }
+section { margin-top: 40px; }
+h2 { margin: 0 0 12px; padding-bottom: 5px; border-bottom: 1px solid var(--ink); font-size: 21px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.secno { display:inline-block; min-width: 1.55em; color: var(--accent); font-variant-numeric: tabular-nums; }
+h3 { margin: 24px 0 6px; font-size: 16px; font-weight: 700; color: var(--ink); }
+.count { margin-left: 8px; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); font-size: 13px; }
+table.data { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.data th { padding: 7px 10px; text-align: right; font-family: "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); color: var(--ink); }
+table.data td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--hair); vertical-align: top; }
+table.data th:first-child, table.data td:first-child { text-align: left; padding-left: 2px; }
+table.data th:last-child, table.data td:last-child { padding-right: 2px; }
+table.data tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+.table-note { margin: 7px 0 0; font-size: 12.5px; color: var(--muted); }
+.table-wrap { overflow-x: auto; }
+.table-wrap table { min-width: 560px; }
+table.cases { font-size: 12.5px; }
+table.cases th { font-size: 11px; padding: 6px 7px; }
+table.cases td { padding: 5px 7px; }
+table.cases td:last-child { text-align: left; max-width: 320px; min-width: 190px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.figures { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 28px; margin-top: 4px; }
+figure { margin: 0; }
+.chart-svg svg { display:block; width:100%; height:auto; }
+figcaption { margin-top: 6px; font-size: 13px; line-height: 1.5; color: #3f3a35; }
+.fig-no { font-weight: 700; color: var(--ink); }
+.gallery { display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px 20px; margin-top: 2px; }
+.plate img { display:block; width:100%; height:auto; background:#111827; }
+.plate figcaption { font-size: 12.5px; margin-top: 5px; }
+.overlay-note { color: var(--muted); }
+ol { margin: 6px 0 0; padding-left: 22px; }
+li { margin: 5px 0; }
+pre { margin: 8px 0 0; padding: 12px 15px; background: var(--code); border: 1px solid #ddd4c4; font-family: Consolas, "Liberation Mono", Menlo, "Courier New", monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: #292524; }
+code { font-family: Consolas, "Liberation Mono", Menlo, "Courier New", monospace; }
+.reproduce { margin: 22px 0 0; font-size: 13.5px; }
+footer { margin-top: 46px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--muted); }
+@page { size: A4; margin: 16mm 16mm 18mm; }
+@media (max-width: 640px) { .page { padding: 18px 16px 40px; } h1 { font-size: 26px; } .figures { grid-template-columns: 1fr; } section { margin-top: 32px; } .doc-line { letter-spacing: .06em; font-size: 11.5px; } }
+@media print { body { background:#fff; font-size: 10.5pt; } .masthead { padding-top: 0; } .page { max-width: none; padding: 0; } h1 { font-size: 22pt; } section { margin-top: 20px; } h2, h3 { break-after: avoid; } figure, table, pre, .note, .warnings { break-inside: avoid; } .gallery { grid-template-columns: repeat(3, 1fr); } .table-wrap { overflow: visible; } table.cases { font-size: 8.5pt; } }
 </style>
 </head>
 <body>
 <main class="page">
-<header class="hero">
-<div class="eyebrow">segreport · segmentation evaluation</div>
-<h1>{{ t.title }}</h1>
-<p class="subtitle">{{ t.subtitle }}</p>
-<div class="meta">
-  <span>{{ t.generated }}: {{ generated_at }}</span>
-  <span>{{ t.version }}: {{ version }}</span>
-  <span>{{ t.input_type }}: {{ kind }}</span>
-  <span>{{ t.labels }}: {{ labels_text }}</span>
-  <span>{{ t.spacing }}: {{ spacing_text }}</span>
-</div>
-{% if note %}<div class="notice">{{ note }}</div>{% endif %}
-{% if warnings %}<div class="warnings"><strong>{{ t.warnings }}</strong><ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+<header class="masthead">
+  <h1>{{ t.title }}</h1>
+  <p class="subtitle">{{ t.subtitle }}</p>
+  <div class="doc-line"><span class="brand">segreport</span><span>·</span><span>{{ t.masthead }}</span></div>
+  <dl class="metadata">
+    <div><dt>{{ t.generated }}</dt><dd>{{ generated_at }}</dd></div>
+    <div><dt>{{ t.version }}</dt><dd>{{ version }}</dd></div>
+    <div><dt>{{ t.input_type }}</dt><dd>{{ kind }}</dd></div>
+    <div><dt>{{ t.labels }}</dt><dd>{{ labels_text }}</dd></div>
+    <div><dt>{{ t.spacing }}</dt><dd>{{ spacing_text }}</dd></div>
+  </dl>
+  {% if note %}<div class="note" role="note">{{ note }}</div>{% endif %}
+  {% if warnings %}<div class="warnings" role="note"><p class="warnings-title">{{ t.warnings }}</p><ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
 </header>
 
-<section>
-  <h2>{{ t.summary }}</h2>
+<section id="summary">
+  <h2><span class="secno">1</span>{{ t.summary }}</h2>
   <p class="muted">{{ t.summary_note }}</p>
   {% for row in summary_rows %}
   <div class="label-block">
-    <h3>{{ t.label }} {{ row.label }}<span class="chip">{{ t.cases }}: {{ row.n_cases }}</span></h3>
-    <table class="data">
+    <h3>{{ t.label }} {{ row.label }}<span class="count">{{ t.cases }}: {{ row.n_cases }}</span></h3>
+    <div class="table-wrap">
+    <table class="data summary">
       <thead><tr><th>{{ t.metric }}</th><th>{{ t.mean }}</th><th>{{ t.sd }}</th><th>{{ t.ci95 }}</th><th>{{ t.n_defined }}</th><th>{{ t.n_undefined }}</th></tr></thead>
       <tbody>
       {% for m in row.metrics %}
@@ -81,33 +95,34 @@ li { margin: 4px 0; }
       {% endfor %}
       </tbody>
     </table>
-    <p class="muted" style="margin-top:8px;">{{ t.empty_gt }}: {{ row.empty_gt }} · {{ t.empty_pred }}: {{ row.empty_pred }}</p>
+    </div>
+    <p class="table-note">{{ t.empty_gt }}: {{ row.empty_gt }} · {{ t.empty_pred }}: {{ row.empty_pred }}</p>
   </div>
   {% endfor %}
 </section>
 
 {% if charts %}
-<section>
-  <h2>{{ t.charts }}</h2>
-  <div class="charts">
+<section id="charts">
+  <h2><span class="secno">2</span>{{ t.charts }}</h2>
+  <div class="figures">
     {% for chart in charts %}
-    <figure class="chart"><div class="chart-svg">{{ chart.svg|safe }}</div><figcaption>{{ chart.caption }}</figcaption></figure>
+    <figure class="fig"><div class="chart-svg">{{ chart.svg|safe }}</div><figcaption><span class="fig-no">{{ t.figure }} {{ loop.index }}.</span> {{ chart.caption }}</figcaption></figure>
     {% endfor %}
   </div>
 </section>
 {% endif %}
 
-<section>
-  <h2>{{ t.worst_cases }}</h2>
+<section id="worst-cases">
+  <h2><span class="secno">3</span>{{ t.worst_cases }}</h2>
   <p class="muted">{{ t.overlay_legend }}</p>
   {% for sec in worst_sections %}
   <h3>{{ sec.title }}</h3>
   {% if sec.entries %}
   <div class="gallery">
     {% for e in sec.entries %}
-    <figure class="case-card">
+    <figure class="plate">
       <img src="{{ e.uri }}" alt="{{ t.case }} {{ e.case_id }} / {{ t.label }} {{ e.label }}">
-      <figcaption><strong>{{ e.case_id }}</strong> · {{ t.label }} {{ e.label }}<br>{{ e.metric_name }} = {{ e.value }}{% if e.overlay_note %}<br><span class="muted">{{ e.overlay_note }}</span>{% endif %}</figcaption>
+      <figcaption><strong>{{ e.case_id }}</strong> · {{ t.label }} {{ e.label }}<br>{{ e.metric_name }} = {{ e.value }}{% if e.overlay_note %}<br><span class="overlay-note">{{ e.overlay_note }}</span>{% endif %}</figcaption>
     </figure>
     {% endfor %}
   </div>
@@ -115,22 +130,23 @@ li { margin: 4px 0; }
   {% endfor %}
 </section>
 
-<section>
-  <h2>{{ t.per_case }}</h2>
+<section id="per-case">
+  <h2><span class="secno">4</span>{{ t.per_case }}</h2>
   <div class="table-wrap">
-  <table class="data compact">
+  <table class="data cases">
     <thead><tr>{% for h in case_headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
     <tbody>{% for row in cases %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table>
   </div>
 </section>
 
-<section>
-  <h2>{{ t.methods_title }}</h2>
-  <ul>{% for m in methods %}<li>{{ m }}</li>{% endfor %}</ul>
+<section id="methods">
+  <h2><span class="secno">5</span>{{ t.methods_title }}</h2>
+  <ol>{% for m in methods %}<li>{{ m }}</li>{% endfor %}</ol>
   <h3>{{ t.limitations_title }}</h3>
-  <ul>{% for m in limitations %}<li>{{ m }}</li>{% endfor %}</ul>
-  <p class="reproduce"><strong>{{ t.reproduce }}</strong>: <code>{{ reproduce }}</code></p>
+  <ol>{% for m in limitations %}<li>{{ m }}</li>{% endfor %}</ol>
+  <p class="reproduce"><strong>{{ t.reproduce }}</strong></p>
+  <pre><code>{{ reproduce }}</code></pre>
 </section>
 <footer>{{ footer }}</footer>
 </main>

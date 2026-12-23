@@ -13,3 +13,4 @@ pytest-of-*/
 .segreport-mpl-cache/
 segreport-mpl-cache/
 matplotlib-*/
+.review/

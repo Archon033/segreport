@@ -1,0 +1,72 @@
+# 报告视觉规范（v0.2）
+
+segreport 的 HTML 报告从 v0.2.0 起采用**论文 / 技术报告**版式。这份文档写给以后改模板的人：先看方向和禁用清单，再动手。
+
+## 为什么改
+
+v0.1 的模板是深色到青绿的渐变页头、胶囊徽章、圆角卡片加阴影、四张同款卡片图，读起来像 SaaS 落地页。用 Impeccable 检测 v0.1 输出时，2D 与 3D 报告各有 7 条发现，其中 4 条是文字对比度不足，另有表格贴边、侧边强调条、破折号过密。它的问题不在配色本身，而在版式语法不像评测文档：读者要先过滤掉装饰，才能找到数字。
+
+## 方向
+
+- **单栏文档**：正文最宽约 1000 px，居中；窄屏自动收窄为单列。
+- **纸与墨**：微暖纸色底，深墨字，细线分隔；不用阴影、渐变、圆角卡片和悬浮感。
+- **衬线正文**：标题与正文用 Georgia / Palatino 系，中文回退到宋体；数字用 `tabular-nums` 对齐。元数据标签、表头用无衬线小字。
+- **一个强调色**：暗红只出现在章节号上；图表用低饱和墨蓝、赭石、墨绿、暗红，选色克制。强调色不做大面积底色。
+- **编号可引用**：章节 1–6，图表 `Figure N` / `图 N` 连续编号；图注在图下，表题在表上（表格用表头说明列义）。
+
+## 设计 token
+
+| 用途 | 值 |
+| --- | --- |
+| 纸色 `--paper` | `#fbfaf7` |
+| 墨色（标题）`--ink` | `#1c1917` |
+| 正文 `--body` | `#292524` |
+| 次要文字 `--muted` | `#57534e` |
+| 分隔线 `--rule` / `--hair` | `#d6d3d1` / `#e7e2d9` |
+| 强调 `--accent` | `#8a2f1f` |
+| 提示底色 `--tint` | `#f4eee2` |
+| 代码底色 `--code` | `#f0ebe1` |
+| 正文字体 | `Georgia, "Times New Roman", "Songti SC", "SimSun", "Noto Serif CJK SC", serif` |
+| 元信息 / 表头字体 | `"Helvetica Neue", Arial, "Microsoft YaHei", sans-serif` |
+| 等宽字体 | `Consolas, "Liberation Mono", Menlo, "Courier New", monospace` |
+
+图表颜色（`src/segreport/report/charts.py`）：DSC `#1f3a5f`、IoU `#5b84a8`、Precision `#3f6b4f`、Recall `#7fa08a`、HD95 `#8a2f1f`、ASD `#c08552`。图表字体为衬线、以路径嵌入 SVG（不依赖查看方字体），背景透明，轴线细、去掉上/右边框、只有浅灰横向网格。
+
+## 禁用清单
+
+`tests/test_report_style.py` 会对中英文报告和 demo 输出做自动检查，以下字符串不得出现在报告 HTML 中（大小写不敏感）：
+
+- `linear-gradient`、`box-shadow`、`border-radius`、`backdrop-filter`：不用渐变、阴影、圆角卡片、毛玻璃。
+- `<script`、`<link`、`<iframe`、`src="http`、`href="http`：报告自包含、无脚本、无外部资源。
+- 胶囊徽章、全大写小标题压在标题上方（kicker）、同款卡片网格。
+- 大面积高饱和色或彩虹色板；图表不使用 matplotlib 默认色环或青绿+紫组合。
+
+必须保留：`@media print` 与 `@page { size: A4; margin: 16mm 16mm 18mm; }` 打印规则；语义化章节标题与中英文图注；`<pre><code>` 复现命令可换行。
+
+## 改完怎么验
+
+在仓库根目录（下面的工具是一次性调用，不需要装进项目依赖）：
+
+```bash
+# 1. 重新生成示例与测试
+pytest
+segreport demo --out demo_out --lang zh
+
+# 2. Impeccable 确定性规则检测（退出码 0 = 无发现，2 = 有发现，1 = 扫描失败）
+npx -y impeccable detect demo_out/report_2d.html --json
+npx -y impeccable detect demo_out/report_3d.html
+
+# 3. 全页截图：桌面 1280、手机 390，用肉眼看一遍
+npx -y playwright@latest screenshot --full-page --viewport-size=1280,900 "file:///$(pwd)/demo_out/report_2d.html" .review/after_2d.png
+npx -y playwright@latest screenshot --full-page --viewport-size=390,844 "file:///$(pwd)/demo_out/report_2d.html" .review/after_2d_mobile.png
+```
+
+Windows 上 `file:///F:/1/segreport/demo_out/report_2d.html` 这种写法即可；如果临时目录权限异常，设置 `TMP` / `TEMP` / `MPLCONFIGDIR` 到可写目录。`.review/` 是本地检查目录，不进版本库。
+
+截图重点看三处：页头信息是否齐全、图表标签是否被遮挡、390 px 宽时是否出现整页横向溢出（表格在自己的容器内滚动是允许的）。
+
+## 已知残留与说明
+
+- Impeccable 的 `em-dash-overuse` 为提示级规则，会把复现命令里的 `--gt`、`--pred` 等 CLI 选项计作 `--`。这些是命令语法，不是正文感叹式破折号；若出现该提示，先确认是否只来自 `<pre>` 内的命令。
+- Impeccable 只覆盖通用网页反模式，不替代人眼：数字对齐、图注与图对应、中文断行仍需看截图。
+- Playwright 下载浏览器与 Impeccable 缓存都在开发机本地，不属于运行时依赖；报告本身仍离线可看。

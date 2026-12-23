@@ -6,6 +6,10 @@
 
 > 状态：v0.1.0，尚未发布到 PyPI，目前从源码安装。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
 
+![论文风格的中文 2D 评测报告](docs/screenshots/report_2d.png)
+
+<sub>由 `segreport demo --out demo_out --lang zh` 生成的中文 2D 报告全页截图（v0.2 论文/技术报告版式，合成演示数据）。英文版见 [`report_2d_en.png`](docs/screenshots/report_2d_en.png)。</sub>
+
 ## 功能
 
 - **输入**：2D 单通道 PNG 标签图与 3D NIfTI（`.nii` / `.nii.gz`）体积；整数标签；按相对路径去扩展名配对。
@@ -115,6 +119,8 @@ segreport --version
 5. 逐例指标表：计数、全部指标、未定义原因。
 6. 方法、限制与完整复现命令。
 
+版式是单栏论文/技术报告风：暖纸底、衬线正文、等宽数字、细分隔线，一个暗红强调色只用于章节号；无渐变、无阴影、无脚本、无外部资源。颜色与字体 token、禁用清单以及用 Impeccable 检测和 Playwright 截图复核的方法见 [`docs/STYLE.md`](docs/STYLE.md)。
+
 ## 限制
 
 - 不做重采样、配准或方向校正；形状不一致、间距不一致直接报错；仿射/方向差异仅警告。
@@ -128,7 +134,7 @@ segreport --version
 
 ```bash
 pip install -e ".[dev]"
-pytest            # 75 个测试，无需联网
+pytest            # 82 个测试，无需联网
 python -m build   # 在 dist/ 生成 sdist 与 wheel
 ```
 
@@ -144,7 +150,7 @@ src/segreport/
   io/               配对、PNG、NIfTI、掩码加载
   report/           i18n、图表、渲染、演示、HTML 模板
 docs/               DESIGN.md、METRICS.md、ORAL_DEFENSE.md、BACKLOG.md
-tests/              75 个 pytest 测试
+tests/              82 个 pytest 测试
 ```
 
 ## 路线图

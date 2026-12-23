@@ -24,7 +24,7 @@ METRIC_NAMES = {
     'hd95': 'HD95',
     'asd': 'ASD',
 }
-DASH = '—'
+DASH = '\u2013'
 
 
 def _fmt(value: float | None, nd: int = 4) -> str:

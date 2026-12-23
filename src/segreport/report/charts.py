@@ -35,20 +35,36 @@ METRIC_NAMES = {
 }
 
 METRIC_COLORS = {
-    'dsc': '#0f766e',
-    'iou': '#14b8a6',
-    'precision': '#4d7c0f',
-    'recall': '#0e7490',
-    'hd95': '#b45309',
-    'asd': '#f59e0b',
+    'dsc': '#1f3a5f',
+    'iou': '#5b84a8',
+    'precision': '#3f6b4f',
+    'recall': '#7fa08a',
+    'hd95': '#8a2f1f',
+    'asd': '#c08552',
 }
 
-LABEL_COLORS = ['#0f766e', '#7c3aed', '#b45309', '#be123c', '#1d4ed8', '#4d7c0f', '#0e7490', '#a21caf']
+LABEL_COLORS = ['#1f3a5f', '#8a2f1f', '#3f6b4f', '#6b5b95', '#8a6d1f', '#4a6b7c', '#7a4e5a', '#55606b']
+
+INK = '#44403c'
+GRID = '#e3ded5'
+
+matplotlib.rcParams.update({
+    'font.family': 'serif',
+    'font.serif': ['DejaVu Serif', 'Times New Roman', 'Georgia', 'serif'],
+    'font.size': 9.0,
+    'axes.edgecolor': '#57534e',
+    'axes.linewidth': 0.8,
+    'axes.labelcolor': INK,
+    'xtick.color': INK,
+    'ytick.color': INK,
+    'text.color': INK,
+    'svg.fonttype': 'path',
+})
 
 
 def _fig_to_svg(fig) -> str:
     buf = io.BytesIO()
-    fig.savefig(buf, format='svg', bbox_inches='tight', metadata={'Date': None})
+    fig.savefig(buf, format='svg', bbox_inches='tight', metadata={'Date': None}, transparent=True)
     plt.close(fig)
     svg = buf.getvalue().decode('utf-8')
     start = svg.find('<svg')
@@ -56,11 +72,15 @@ def _fig_to_svg(fig) -> str:
 
 
 def _style(ax) -> None:
-    ax.spines['top'].set_visible(False)
-    ax.spines['right'].set_visible(False)
-    ax.grid(axis='y', color='#e2e8f0', linewidth=0.8)
+    for side in ('top', 'right'):
+        ax.spines[side].set_visible(False)
+    ax.spines['left'].set_color('#57534e')
+    ax.spines['bottom'].set_color('#57534e')
+    ax.grid(axis='y', color=GRID, linewidth=0.7)
     ax.set_axisbelow(True)
-    ax.tick_params(axis='both', labelsize=9)
+    ax.tick_params(axis='both', labelsize=8.5, colors=INK, length=3, width=0.7)
+    ax.yaxis.label.set_size(9)
+    ax.xaxis.label.set_size(9)
 
 
 def metrics_bar_svg(
@@ -96,10 +116,10 @@ def metrics_bar_svg(
         offsets = x + (i - (len(metrics) - 1) / 2.0) * width
         has_err = any((e[0] > 0 or e[1] > 0) for e in errs)
         yerr = np.asarray(errs, dtype=float).T if has_err else None
-        ax.bar(offsets, vals, width=width, color=METRIC_COLORS.get(m, '#0f766e'), label=METRIC_NAMES.get(m, m), yerr=yerr, capsize=3, error_kw={'elinewidth': 1.0, 'ecolor': '#334155'})
+        ax.bar(offsets, vals, width=width, color=METRIC_COLORS.get(m, '#57534e'), label=METRIC_NAMES.get(m, m), edgecolor='none', yerr=yerr, capsize=3, error_kw={'elinewidth': 0.9, 'ecolor': INK})
         for xi, v, ok in zip(offsets, vals, defined):
             if ok:
-                ax.text(xi, v + 0.015, f'{v:.2f}', ha='center', va='bottom', fontsize=7.5, color='#334155')
+                ax.text(xi, v + 0.015, f'{v:.2f}', ha='center', va='bottom', fontsize=7.2, color=INK)
     ax.set_xticks(x)
     ax.set_xticklabels([f'label {n}' for n in labels])
     ax.set_ylabel(ylabel)
@@ -122,12 +142,16 @@ def dsc_boxplot_svg(summaries: list[LabelSummary], results: list[CaseLabelResult
     if not data:
         return None
     fig, ax = plt.subplots(figsize=(max(4.8, 1.1 * len(data) + 2.2), 3.0))
-    bp = ax.boxplot(data, patch_artist=True, widths=0.5)
-    for patch in bp['boxes']:
-        patch.set_facecolor('#99f6e4')
-        patch.set_edgecolor('#0f766e')
-    for med in bp['medians']:
-        med.set_color('#0f766e')
+    bp = ax.boxplot(
+        data,
+        patch_artist=True,
+        widths=0.5,
+        boxprops={'facecolor': '#e7e1d5', 'edgecolor': '#57534e', 'linewidth': 0.8},
+        whiskerprops={'color': '#57534e', 'linewidth': 0.8},
+        capprops={'color': '#57534e', 'linewidth': 0.8},
+        medianprops={'color': '#8a2f1f', 'linewidth': 1.4},
+        flierprops={'marker': 'o', 'markersize': 3.5, 'markerfacecolor': '#fbfaf7', 'markeredgecolor': '#57534e', 'markeredgewidth': 0.7},
+    )
     ax.set_xticks(range(1, len(ticks) + 1))
     ax.set_xticklabels(ticks)
     ax.set_ylabel('DSC')
@@ -147,7 +171,7 @@ def size_scatter_svg(summaries: list[LabelSummary], results: list[CaseLabelResul
         any_pts = True
         xs = [p[0] for p in pts]
         ys = [p[1] for p in pts]
-        ax.scatter(xs, ys, s=26, alpha=0.8, label=f'label {s.label}', color=LABEL_COLORS[i % len(LABEL_COLORS)], edgecolors='white', linewidths=0.5)
+        ax.scatter(xs, ys, s=24, alpha=0.9, label=f'label {s.label}', color=LABEL_COLORS[i % len(LABEL_COLORS)], edgecolors='#fbfaf7', linewidths=0.6)
     if not any_pts:
         plt.close(fig)
         return None
