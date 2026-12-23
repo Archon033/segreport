@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "segreport"
-version = "0.1.0"
+version = "0.2.0"
 description = "Turn segmentation predictions into a self-contained evaluation report with metrics, confidence intervals, and worst-case error analysis."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -35,7 +35,7 @@ segreport = "segreport.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-segreport = ["report/templates/*.j2"]
+segreport = ["report/templates/*.j2", "report/templates/*.css"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

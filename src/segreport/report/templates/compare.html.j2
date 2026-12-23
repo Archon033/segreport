@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="{% if lang == "zh" %}zh-CN{% else %}en{% endif %}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ t.title }} — segreport</title>
+<style>
+{{ paper_css|safe }}
+/* Comparison-specific additions; everything else comes from paper.css. */
+table.compare-summary { font-size: 13px; }
+table.compare-summary th { font-size: 11px; padding: 6px 7px; }
+table.compare-summary td { padding: 6px 7px; }
+.table-wrap table.compare-summary { min-width: 880px; }
+table.compare-pairs { font-size: 13px; }
+table.compare-pairs th { font-size: 11px; padding: 6px 8px; }
+table.compare-pairs td { padding: 6px 8px; }
+table.compare-pairs td:last-child { text-align: left; max-width: 320px; min-width: 190px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.gallery-pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 26px 28px; margin-top: 2px; }
+.degrade .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.degrade img { display: block; width: 100%; height: auto; background: #111827; }
+.side-line { margin: 5px 0 0; font-size: 12.5px; line-height: 1.45; font-variant-numeric: tabular-nums; color: #3f3a35; }
+.side-tag { font-family: "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; font-weight: 700; font-size: 11.5px; color: var(--ink); margin-right: 2px; }
+.degrade figcaption { margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: #3f3a35; }
+.metadata .wide { grid-column: 1 / -1; }
+@media (min-width: 760px) { .metadata .wide { grid-column: span 2; } }
+@media (max-width: 640px) { .gallery-pairs { grid-template-columns: 1fr; gap: 22px; } }
+@media print { .gallery-pairs { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<main class="page">
+<header class="masthead">
+  <h1>{{ t.title }}</h1>
+  <p class="subtitle">{{ t.subtitle }}</p>
+  <div class="doc-line"><span class="brand">segreport</span><span>·</span><span>{{ t.masthead }}</span></div>
+  <dl class="metadata">
+    <div><dt>{{ t.generated }}</dt><dd>{{ generated_at }}</dd></div>
+    <div><dt>{{ t.version }}</dt><dd>{{ version }}</dd></div>
+    <div><dt>{{ t.input_type }}</dt><dd>{{ kind }}</dd></div>
+    <div><dt>{{ t.labels }}</dt><dd>{{ labels_text }}</dd></div>
+    <div class="wide"><dt>{{ t.baseline }}</dt><dd>{{ baseline_dir }}</dd></div>
+    <div class="wide"><dt>{{ t.candidate }}</dt><dd>{{ candidate_dir }}</dd></div>
+    <div><dt>{{ t.spacing }}</dt><dd>{{ spacing_text }}</dd></div>
+  </dl>
+  {% if note %}<div class="note" role="note">{{ note }}</div>{% endif %}
+  {% if warnings %}<div class="warnings" role="note"><p class="warnings-title">{{ t.warnings }}</p><ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% endif %}
+</header>
+
+<section id="summary">
+  <h2><span class="secno">1</span>{{ t.summary }}</h2>
+  <p class="muted">{{ t.direction_note }}</p>
+  {% for row in summary_rows %}
+  <div class="label-block">
+    <h3>{{ t.label }} {{ row.label }}<span class="count">{{ t.cases }}: {{ row.n_cases }}</span></h3>
+    <div class="table-wrap">
+    <table class="data compare-summary">
+      <thead><tr><th>{{ t.metric }}</th><th>{{ t.n_pairs }}</th><th>{{ t.mean_a }}</th><th>{{ t.mean_b }}</th><th>{{ t.delta }}</th><th>{{ t.delta_ci }}</th><th>{{ t.b_better }}</th><th>{{ t.a_better }}</th><th>{{ t.tie }}</th><th>{{ t.only_a }}</th><th>{{ t.only_b }}</th><th>{{ t.both_undefined }}</th></tr></thead>
+      <tbody>
+      {% for m in row.metrics %}
+        <tr><td>{{ m.name }}</td><td>{{ m.n_pairs }}</td><td>{{ m.mean_a }}</td><td>{{ m.mean_b }}</td><td>{{ m.mean_delta }}</td><td>{{ m.delta_ci }}</td><td>{{ m.b_better }}</td><td>{{ m.a_better }}</td><td>{{ m.ties }}</td><td>{{ m.only_a }}</td><td>{{ m.only_b }}</td><td>{{ m.both_undefined }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+  {% endfor %}
+  <p class="table-note">{{ t.excluded_note }}</p>
+</section>
+
+<section id="degradation">
+  <h2><span class="secno">2</span>{{ t.degrade_title }}</h2>
+  <p class="muted">{{ t.overlay_legend }}</p>
+  {% for sec in gallery_sections %}
+  <h3>{{ sec.title }}</h3>
+  {% if sec.entries %}
+  <div class="gallery-pairs">
+    {% for e in sec.entries %}
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="{{ e.uri_a }}" alt="A: {{ t.case }} {{ e.case_id }} / {{ t.label }} {{ e.label }}"><p class="side-line"><span class="side-tag">A</span> {{ e.metric }} = {{ e.a_text }}{% if e.unit %} {{ e.unit }}{% endif %}</p></div>
+        <div class="side"><img src="{{ e.uri_b }}" alt="B: {{ t.case }} {{ e.case_id }} / {{ t.label }} {{ e.label }}"><p class="side-line"><span class="side-tag">B</span> {{ e.metric }} = {{ e.b_text }}{% if e.unit %} {{ e.unit }}{% endif %}</p></div>
+      </div>
+      <figcaption><strong>{{ e.case_id }}</strong> · {{ t.label }} {{ e.label }}<br>Δ{{ e.metric }} = {{ e.delta_text }}{% if e.unit %} {{ e.unit }}{% endif %} (A → B){% if e.note_a or e.note_b %}<br><span class="overlay-note">{% if e.note_a %}A: {{ e.note_a }}{% endif %}{% if e.note_a and e.note_b %} · {% endif %}{% if e.note_b %}B: {{ e.note_b }}{% endif %}</span>{% endif %}</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  {% else %}<p class="muted">{{ t.no_defined }}</p>{% endif %}
+  {% endfor %}
+</section>
+
+<section id="per-case">
+  <h2><span class="secno">3</span>{{ t.pairs_title }}</h2>
+  <p class="muted">{{ t.pairs_table_note }}</p>
+  <div class="table-wrap">
+  <table class="data compare-pairs">
+    <thead><tr><th>{{ t.case }}</th><th>{{ t.label }}</th><th>DSC A</th><th>DSC B</th><th>ΔDSC</th><th>{{ hd95_header }} A</th><th>{{ hd95_header }} B</th><th>ΔHD95</th><th>{{ t.undefined_reasons }}</th></tr></thead>
+    <tbody>{% for row in pair_rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+
+<section id="methods">
+  <h2><span class="secno">4</span>{{ t.methods_title }}</h2>
+  <ol>{% for m in methods %}<li>{{ m }}</li>{% endfor %}</ol>
+  <h3>{{ t.limitations_title }}</h3>
+  <ol>{% for m in limitations %}<li>{{ m }}</li>{% endfor %}</ol>
+  <p class="reproduce"><strong>{{ t.reproduce }}</strong></p>
+  <pre><code>{{ reproduce }}</code></pre>
+</section>
+<footer>{{ footer }}</footer>
+</main>
+</body>
+</html>

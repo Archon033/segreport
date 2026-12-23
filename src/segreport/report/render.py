@@ -27,6 +27,11 @@ METRIC_NAMES = {
 DASH = '\u2013'
 
 
+def paper_css() -> str:
+    """Shared stylesheet for the single-report and comparison templates."""
+    return (Path(__file__).parent / 'templates' / 'paper.css').read_text(encoding='utf-8')
+
+
 def _fmt(value: float | None, nd: int = 4) -> str:
     return DASH if value is None else f'{float(value):.{nd}f}'
 
@@ -195,6 +200,7 @@ def _build_view(bundle: ReportBundle, out_dir: Path) -> dict:
     return {
         'lang': cfg.lang,
         't': t,
+        'paper_css': paper_css(),
         'generated_at': bundle.generated_at,
         'version': bundle.tool_version,
         'kind': bundle.kind,

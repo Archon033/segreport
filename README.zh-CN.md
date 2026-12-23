@@ -4,7 +4,7 @@
 
 很多评测脚本只给出一个平均 Dice。`segreport` 面向训练之后的环节：显式处理边界情况（空真值、空预测、ignore 标签、配对缺失），用案例级 bootstrap 量化不确定性，并把需要优先排查的错误案例做成可离线打开的画廊，方便贴在 PR、论文附录或个人作品集里。
 
-> 状态：v0.1.0，尚未发布到 PyPI，目前从源码安装。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
+> 状态：v0.2.0，尚未发布到 PyPI，目前从源码安装。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
 
 ![论文风格的中文 2D 评测报告](docs/screenshots/report_2d.png)
 
@@ -17,6 +17,7 @@
 - **明确的边界规则**：空真值、空预测、ignore 标签；未定义值不进入聚合，但会计数并说明原因。
 - **聚合**：均值、样本标准差（n ≥ 2）、案例级 bootstrap 95% CI（固定随机种子，默认 1000 次重采样）。
 - **最差案例分析**：每个标签 DSC 最低与 HD95 最高的案例，附 TP/FP/FN 叠加图；3D 体积显示最后一轴上错误最多的切片。
+- **基线与候选对比**（`segreport compare`）：在同一真值上配对比较 A、B 两组预测，给出逐标签逐指标的配对均值、Δ = B − A、配对 bootstrap 95% CI、胜/负/平与未定义计数，以及 A/B 并排的退化案例。
 - **单文件离线 HTML**：图表为内联 SVG，叠加图为 base64 内嵌 PNG；无脚本、无外部字体或资源请求。
 - **中英文报告**（`--lang en|zh`），默认英文。
 - **CSV + JSON** 输出（`metrics.csv`、`summary.csv`、`metrics.json`）便于二次分析。
@@ -47,11 +48,13 @@ segreport demo --out demo_out --lang zh
 | --- | --- |
 | `demo_out/report_2d.html` | 2D 报告：6 个案例 × 2 个标签（256×256 PNG，间距 0.25 mm） |
 | `demo_out/report_3d.html` | 3D 报告：4 个案例 × 1 个标签（64×64×48 NIfTI，间距 1×1×2.5 mm） |
+| `demo_out/report_compare.html` | 2D 对比报告：基线 A 为上面的 `pred`，候选 B 为另一组受控扰动 `pred_b` |
 | `demo_out/2d/report/` | 2D 运行的 `metrics.csv`、`summary.csv`、`metrics.json`、`overlays/` |
+| `demo_out/2d/compare/` | 2D 对比运行的 `compare.csv`、`compare.json`、`overlays/`，以及同内容的 `compare.html` |
 | `demo_out/3d/report/` | 3D 运行的同类文件 |
 | `demo_out/2d/gt|pred/`、`demo_out/3d/gt|pred/` | 生成的合成掩码 |
 
-演示预测是对真值的受控扰动（缺块、过分割、平移、空预测、假阳性），**不是**模型输出；报告首屏会明确标注。
+演示预测是对真值的受控扰动（缺块、过分割、平移、空预测、假阳性），**不是**模型输出；报告首屏会明确标注。对比演示里的 B 也是受控扰动：在缺块、过分割上更接近真值，在平移案例上故意更差，用来同时展示改善与退化；它不是训练得到的模型。
 
 ## 评测自己的预测
 
@@ -82,6 +85,10 @@ segreport report --gt GT_DIR --pred PRED_DIR --out OUT_DIR
                  [--images IMG_DIR] [--labels 1,2] [--ignore 255]
                  [--spacing ROW,COL] [--top-k 5] [--bootstrap 1000]
                  [--seed 0] [--lang en|zh]
+segreport compare --gt GT_DIR --pred-a PRED_A --pred-b PRED_B --out OUT_DIR
+                 [--images IMG_DIR] [--labels 1,2] [--ignore 255]
+                 [--spacing ROW,COL] [--top-k 5] [--bootstrap 1000]
+                 [--seed 0] [--lang en|zh]
 segreport demo --out OUT_DIR [--lang en|zh]
 segreport --version
 ```
@@ -97,6 +104,37 @@ segreport --version
 | `summary.csv` | 每行一个「标签 × 指标」：均值、标准差、bootstrap CI、有定义数、未定义数。 |
 | `metrics.json` | 同样的数据，外加配置、标签、间距、警告、备注、工具版本。 |
 | `overlays/*.png` | 最差案例叠加图，同时内嵌在 HTML 中。 |
+
+## 对比两组预测（compare）
+
+已有基线 A 和候选 B，想在**同一批真值、同一批案例**上回答“B 到底哪里好了、哪里坏了”，用 `compare`：
+
+```bash
+segreport compare --gt data/gt --pred-a runs/baseline --pred-b runs/candidate --out out_compare \
+  --labels 1,2 --spacing 0.25,0.25 --top-k 5 --bootstrap 1000 --seed 0 --lang zh
+```
+
+A 是基线，B 是候选，差值统一为 Δ = B − A。
+
+![中文对比报告](docs/screenshots/compare_2d.png)
+
+<sub>由 `segreport demo` 生成的中文 2D 对比报告全页截图（合成演示数据）。英文版见 [`compare_2d_en.png`](docs/screenshots/compare_2d_en.png)。</sub>
+
+- **只比两边都有定义的案例**：某个指标在 A 或 B 上未定义，该案例就不进入这个指标的配对均值、CI 与胜负计数，但按“仅 A 有定义 / 仅 B 有定义 / 两边都未定义”分别计数并显示。
+- **配对差值的 95% CI**：对案例做有放回重采样（默认 1000 次，随机种子 0），每次重采样保持同一案例的 A、B 成对；n_pairs < 2 或 `--bootstrap 0` 时不给区间。
+- **方向**：DSC、IoU、Precision、Recall 越高越好；HD95、ASD 越低越好。所以 ΔHD95 为负表示 B 的边界距离更小。
+- **胜 / 负 / 平**：按 Δ 与 0 的严格比较计数，不设容差；Δ == 0 才算持平，极小的浮点差异也会被计为一方更好，方向随指标翻转。
+- **退化画廊**：每个标签按 ΔDSC 最低、ΔHD95 最高各取前 `--top-k` 个两边都有定义的配对；A、B 的叠加图并排、共用同一份真值，图注给出 A/B 指标与 Δ。3D 时每一侧各自取最后一轴上错误最多的切片并标注。若实际变差的案例不足 k 个，排名仍会列出最低/最高的差值，它们可能是 0（持平）甚至改善，请看符号。
+- **校验**：GT、A、B 必须同为 PNG 或同为 NIfTI，案例集合完全一致；每个案例内三者形状、间距必须一致；`--images` 只支持 2D；`--labels` 不传时取 GT、A、B 非零非 ignore 标签的并集，声明之外的前景标签报错并指出是哪一侧。
+
+| 文件 | 内容 |
+| --- | --- |
+| `compare.html` | 论文风自包含对比报告：1 摘要（逐标签配对统计）、2 退化案例（A/B 并排）、3 逐例配对指标、4 方法与口径、5 限制。 |
+| `compare.csv` | 每行一个「标签 × 指标」：n_pairs、mean_a、mean_b、mean_delta、CI、胜/负/平、三类未定义计数。 |
+| `compare.json` | 同样的汇总，加上每个配对案例 A、B 的六项指标、Δ 与未定义原因、画廊选中的案例、配置与警告。 |
+| `overlays/*.png` | 退化画廊的 A/B 叠加图，同时内嵌在 HTML 中。 |
+
+完整定义、胜负方向与并列规则见 [`docs/METRICS.md`](docs/METRICS.md)。
 
 ## 指标与口径
 
@@ -128,13 +166,14 @@ segreport --version
 - 2D PNG 间距由用户给定；不传时假设 1×1 像素并明确标注。
 - HD95/ASD 依赖上述表面定义；其他工具（如 DeepMind surface-distance、medpy）口径可能不同，在单像素厚结构上尤其明显。
 - 3D 叠加图只展示一张切片，用于快速排查，不是完整的 3D 查看器。
+- 对比模式的配对 CI 只描述被评测的配对案例。若 A、B 的未定义情况不同（例如候选更常输出空掩码），配对均值只代表两边都有定义的子集，需结合未定义计数阅读。
 - 演示数据是合成的，不能作为模型能力证据。segreport 是研究与工程工具，不是医疗器械。
 
 ## 开发
 
 ```bash
 pip install -e ".[dev]"
-pytest            # 82 个测试，无需联网
+pytest            # 100 个测试，无需联网
 python -m build   # 在 dist/ 生成 sdist 与 wheel
 ```
 
@@ -145,12 +184,13 @@ src/segreport/
   cli.py            命令行与退出码
   config.py         RunConfig 数据类
   pipeline.py       发现数据 -> 指标 -> 分析 -> 报告数据包
+  compare.py        配对比较：配对统计、配对 bootstrap、退化排序
   metrics.py        DSC/IoU/Precision/Recall/HD95/ASD 与表面距离
   analysis.py       bootstrap CI、汇总、最差案例选择
   io/               配对、PNG、NIfTI、掩码加载
-  report/           i18n、图表、渲染、演示、HTML 模板
+  report/           i18n、图表、渲染、演示、HTML 模板（含 compare 渲染与共享样式）
 docs/               DESIGN.md、METRICS.md、ORAL_DEFENSE.md、BACKLOG.md
-tests/              82 个 pytest 测试
+tests/              100 个 pytest 测试
 ```
 
 ## 路线图

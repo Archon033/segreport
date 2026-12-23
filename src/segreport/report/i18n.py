@@ -143,6 +143,93 @@ STRINGS: dict[str, dict] = {
     },
 }
 
+COMPARE: dict[str, dict] = {
+    'en': {
+        'title': 'Model Comparison Report',
+        'subtitle': 'Paired comparison of a baseline (A) and a candidate (B) on identical ground truth',
+        'baseline': 'Baseline A',
+        'candidate': 'Candidate B',
+        'degrade_title': 'Degradation cases (A and B side by side)',
+        'pairs_title': 'Paired per-case metrics',
+        'paired_dsc_title': 'Label {label} · lowest ΔDSC (top {k})',
+        'paired_hd95_title': 'Label {label} · highest ΔHD95 (top {k})',
+        'direction_note': 'Δ = B − A on cases where both A and B are defined. Higher is better for DSC, IoU, Precision and Recall; lower is better for HD95 and ASD. A negative ΔHD95 means B has smaller boundary distances.',
+        'n_pairs': 'Paired cases',
+        'mean_a': 'Mean A',
+        'mean_b': 'Mean B',
+        'delta': 'Δ (B − A)',
+        'delta_ci': '95% CI of Δ',
+        'b_better': 'B better',
+        'a_better': 'A better',
+        'tie': 'Tie',
+        'only_a': 'A only defined',
+        'only_b': 'B only defined',
+        'both_undefined': 'Both undefined',
+        'excluded_note': 'The counts on the right are cases that do not enter the paired statistic for that metric: A only defined, B only defined, or both undefined.',
+        'pairs_table_note': 'DSC and HD95 for A and B, with Δ = B − A. Δ is shown only when both values are defined. The last column lists, per side, which metrics are undefined and why.',
+        'overlay_caption_note': 'TP grey, FP red, FN blue.',
+        'methods': [
+            'Paired comparison on identical ground truth: A is the baseline and B the candidate; Δ = B − A. Only cases where both A and B define a metric enter that metric\'s paired statistics.',
+            'Mean A, mean B and mean Δ are computed on the same n_pairs cases. The 95% CI is a percentile bootstrap over cases of the paired mean difference ({bootstrap} resamples, seed {seed}); it is omitted when n_pairs < 2 or bootstrap is 0.',
+            'DSC, IoU, Precision and Recall: higher is better. HD95 and ASD: lower is better. A negative Δ for a distance metric means B is closer to the reference boundary.',
+            'B better / A better / Tie compare Δ with zero strictly, without a tolerance. For higher-is-better metrics Δ > 0 counts as B better and Δ < 0 as A better; for distance metrics the rule is reversed. Δ == 0 is a tie. Tiny floating-point differences therefore count as wins or losses, not ties.',
+            'Undefined values are never imputed. Per metric we count pairs where only A is defined, only B is defined, and where both are undefined. The degradation gallery ranks only pairs with both values defined: lowest ΔDSC first, then highest ΔHD95, top-k per label with ties broken by case id.',
+            'Overlays keep the same ground truth for A and B: TP grey, FP red, FN blue. For 3D volumes each side shows its own last-axis slice with the most errors, labelled separately.',
+        ],
+        'limitations': [
+            'The CI is descriptive for the evaluated cases, not proof of generalisation. Cases are not necessarily a random sample of any deployment population, and with few pairs the interval is wide and unstable.',
+            'If undefinedness differs systematically between A and B (for example B predicts empty masks more often), the paired mean describes only the cases where both values exist. Read it together with the undefined counts.',
+            'Alignment follows the report rules: no resampling, registration or orientation correction. Shape and spacing mismatches are errors; 2D spacing defaults to 1×1 pixel and is flagged as assumed.',
+            'No model inference: both prediction sets are evaluated exactly as provided.',
+            'The gallery shows top-k per label and ranking, not every case; the paired per-case table covers all cases.',
+        ],
+    },
+    'zh': {
+        'title': '分割结果对比报告',
+        'subtitle': '基线与候选预测在同一真值上的配对比较',
+        'baseline': '基线 A（对照）',
+        'candidate': '候选 B',
+        'degrade_title': '退化案例（A/B 并排）',
+        'pairs_title': '逐例配对指标',
+        'paired_dsc_title': '标签 {label} · ΔDSC 最低（前 {k}）',
+        'paired_hd95_title': '标签 {label} · ΔHD95 最高（前 {k}）',
+        'direction_note': 'Δ = B − A，只在 A、B 均有定义的案例上计算。DSC、IoU、Precision、Recall 越高越好；HD95、ASD 越低越好。ΔHD95 为负表示 B 的边界距离更小。',
+        'n_pairs': '配对案例数',
+        'mean_a': 'A 均值',
+        'mean_b': 'B 均值',
+        'delta': 'Δ（B − A）',
+        'delta_ci': 'Δ 的 95% CI',
+        'b_better': 'B 更好',
+        'a_better': 'A 更好',
+        'tie': '持平',
+        'only_a': '仅 A 有定义',
+        'only_b': '仅 B 有定义',
+        'both_undefined': '均未定义',
+        'excluded_note': '右侧三列是未进入该指标配对统计的案例数：仅 A 有定义、仅 B 有定义、两边都未定义。',
+        'pairs_table_note': '逐例列出 A、B 的 DSC 与 HD95 及 Δ = B − A；只有两边都有定义时才给出 Δ。最后一列按 A、B 两侧分别列出未定义的指标及原因。',
+        'overlay_caption_note': 'TP 灰、FP 红、FN 蓝。',
+        'methods': [
+            '在同一真值上做配对比较：A 为基线，B 为候选，Δ = B − A。只有 A、B 对该指标都有定义的案例才进入该指标的配对统计。',
+            'A 均值、B 均值与 Δ 均值基于同一批 n_pairs 个配对案例。95% CI 是对配对差值均值做的案例级百分位 bootstrap（{bootstrap} 次重采样，随机种子 {seed}）；n_pairs < 2 或 bootstrap 为 0 时不给区间。',
+            'DSC、IoU、Precision、Recall 越高越好；HD95、ASD 越低越好。距离指标的 Δ 为负，表示 B 的边界更接近参考边界。',
+            'B 更好 / A 更好 / 持平按 Δ 与 0 的严格比较判定，不设容差。越高越好的指标：Δ > 0 记 B 更好，Δ < 0 记 A 更好；距离指标方向相反。Δ == 0 记为持平。因此极小的浮点差异也会被计为胜或负，而不是持平。',
+            '未定义值不做插补。每个指标分别统计仅 A 有定义、仅 B 有定义、两边都未定义的案例数。退化画廊只对两边都有定义的配对排序：先按 ΔDSC 从低到高，再按 ΔHD95 从高到低，每个标签取前 top-k，并列时按案例 id 排序。',
+            'A、B 的叠加图使用同一份真值：TP 灰、FP 红、FN 蓝。3D 体积每一侧各自展示最后一轴上错误最多的切片，并分别标注。',
+        ],
+        'limitations': [
+            '置信区间只描述被评测的这些案例，不是泛化性能的证明。案例未必是任何实际人群的随机样本，配对少时区间会很宽、不稳定。',
+            '如果 A、B 的未定义情况存在系统性差异（例如 B 更常输出空掩码），配对均值只代表两边都有定义的那部分案例，需结合未定义计数一起解读。',
+            '对齐规则与单份报告一致：不做重采样、配准或方向校正；形状、间距不一致直接报错；2D 间距默认 1×1 像素并标记为假设。',
+            '不做模型推理：两组预测均按原样评测。',
+            '画廊只展示每个标签每种排序的前 top-k，不是全部案例；全部案例见逐例配对表。',
+        ],
+    },
+}
+
+
+def get_compare_strings(lang: str) -> dict:
+    return COMPARE[lang]
+
 
 def get_strings(lang: str) -> dict:
     return STRINGS[lang]

@@ -5,9 +5,10 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .config import RunConfig
+from .config import CompareConfig, RunConfig
 from .errors import SegreportError
 from .pipeline import run_report
+from .compare import run_compare
 from .report.demo import make_demo
 
 
@@ -56,6 +57,20 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument('--seed', type=int, default=0, help='Random seed for bootstrap (default 0).')
     r.add_argument('--lang', choices=['en', 'zh'], default='en', help='Report language (default en).')
 
+    c = sub.add_parser('compare', help='Paired comparison of a baseline (A) and a candidate (B) against the same GT.')
+    c.add_argument('--gt', required=True, type=Path, help='Directory with ground-truth masks (.png or .nii/.nii.gz).')
+    c.add_argument('--pred-a', required=True, type=Path, dest='pred_a', help='Baseline prediction directory (A).')
+    c.add_argument('--pred-b', required=True, type=Path, dest='pred_b', help='Candidate prediction directory (B).')
+    c.add_argument('--out', required=True, type=Path, help='Output directory for compare.html, compare.csv, compare.json and overlays/.')
+    c.add_argument('--images', type=Path, default=None, help='Optional 2D image directory used as overlay background for both A and B.')
+    c.add_argument('--labels', default=None, help='Comma-separated label ids; default: union of non-ignore labels in GT, A and B.')
+    c.add_argument('--ignore', default=None, help='Comma-separated labels to exclude from evaluation.')
+    c.add_argument('--spacing', default=None, help='2D spacing row[,col] in mm; default 1,1 px (assumed). NIfTI uses header spacing.')
+    c.add_argument('--top-k', type=int, default=5, help='Number of degradation cases per label for each ranking (default 5).')
+    c.add_argument('--bootstrap', type=int, default=1000, help='Bootstrap resamples for the 95%% CI of the paired delta (default 1000; 0 disables).')
+    c.add_argument('--seed', type=int, default=0, help='Random seed for bootstrap (default 0).')
+    c.add_argument('--lang', choices=['en', 'zh'], default='en', help='Report language (default en).')
+
     d = sub.add_parser('demo', help='Generate deterministic synthetic demo data and reports.')
     d.add_argument('--out', required=True, type=Path, help='Output directory for demo data and reports.')
     d.add_argument('--lang', choices=['en', 'zh'], default='en', help='Report language (default en).')
@@ -103,6 +118,43 @@ def main(argv: list[str] | None = None) -> int:
         print(f'json: {paths["metrics_json"]}')
         return 0
 
+    if args.command == 'compare':
+        try:
+            labels = _parse_int_list(args.labels, '--labels')
+            ignore = _parse_int_list(args.ignore, '--ignore') or ()
+            spacing = _parse_float_list(args.spacing)
+            if spacing is not None and len(spacing) not in (1, 2):
+                raise ValueError('--spacing expects one or two positive numbers')
+            if args.top_k < 1:
+                raise ValueError('--top-k must be >= 1')
+            if args.bootstrap < 0:
+                raise ValueError('--bootstrap must be >= 0')
+        except ValueError as exc:
+            parser.error(str(exc))
+        config = CompareConfig(
+            gt_dir=args.gt,
+            pred_a_dir=args.pred_a,
+            pred_b_dir=args.pred_b,
+            out_dir=args.out,
+            images_dir=args.images,
+            labels=labels,
+            ignore_labels=ignore,
+            spacing=spacing,
+            top_k=args.top_k,
+            bootstrap=args.bootstrap,
+            seed=args.seed,
+            lang=args.lang,
+        )
+        try:
+            paths = run_compare(config)
+        except SegreportError as exc:
+            print(f'error: {exc}', file=sys.stderr)
+            return 1
+        print(f'compare: {paths["compare_html"]}')
+        print(f'csv: {paths["compare_csv"]}')
+        print(f'json: {paths["compare_json"]}')
+        return 0
+
     if args.command == 'demo':
         try:
             paths = make_demo(args.out, lang=args.lang)
@@ -111,6 +163,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print(f'report_2d: {paths["report_2d"]}')
         print(f'report_3d: {paths["report_3d"]}')
+        print(f'report_compare: {paths["report_compare"]}')
         return 0
 
     parser.error(f'unknown command: {args.command}')
