@@ -1,15 +1,19 @@
 # Backlog
 
-Delivered in 0.2.0 (kept for history):
-- Real public dataset case study on Kvasir-SEG — `examples/kvasir_seg/`, results in `docs/CASE_STUDY_KVASIR.md`.
-- Paired baseline-vs-candidate comparison report — `segreport compare` (paired Δ, paired bootstrap CI, win/tie and undefined counts, A/B degradation gallery).
-- Paper/technical-report visual redesign — `docs/STYLE.md`.
+Possible directions for segreport that are not scheduled. This is a list of ideas for discussion, not a commitment or a release plan. Released changes are recorded in [`CHANGELOG.md`](../CHANGELOG.md).
 
-Still open (not implemented unless approved):
-- Detection/classification metrics (the paired compare mode covers paired segmentation scores only).
-- Multi-seed/cross-validation case study and an ablation separating Dice loss, schedule length and augmentation (current B changes all three).
-- DOCX/PDF export using the existing report pipeline.
-- GeoTIFF / remote-sensing adapters and DICOM support.
-- GUI or web front-end.
-- PyPI trusted publishing / release automation.
-- Resume and interview material (separate task after MVP).
+## Evaluation
+
+- **Detection and classification metrics.** `compare` currently covers paired segmentation scores only.
+- **Multi-seed and cross-validation case study, plus an ablation.** The Kvasir-SEG candidate B changes three factors at once (soft-Dice loss, schedule length, augmentation). A follow-up experiment could separate their contributions and report variation across splits.
+
+## Outputs and integrations
+
+- **DOCX/PDF export** built on the existing report data and HTML layout.
+- **GeoTIFF and remote-sensing adapters.**
+- **DICOM input** with explicit spacing and orientation checks consistent with the NIfTI path.
+- **Desktop GUI or web front-end.** The HTML report is the current interface.
+
+## Notes
+
+Each direction would need a concrete use case, a defined metric or output contract, and tests before it is added. New metrics must document their empty-case behaviour and be covered by hand-calculated checks.

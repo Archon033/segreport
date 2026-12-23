@@ -8,9 +8,16 @@
 {{ paper_css|safe }}
 /* Comparison-specific additions; everything else comes from paper.css. */
 table.compare-summary { font-size: 13px; }
-table.compare-summary th { font-size: 11px; padding: 6px 7px; }
-table.compare-summary td { padding: 6px 7px; }
+table.compare-summary th { font-size: 11px; padding: 6px 8px; line-height: 1.35; vertical-align: bottom; }
+table.compare-summary td { padding: 6px 7px; white-space: nowrap; }
+table.compare-summary th.group { text-align: center; vertical-align: bottom; font-weight: 700; }
+table.compare-summary th.group-start, table.compare-summary td.group-start { border-left: 1px solid var(--hair); }
 .table-wrap table.compare-summary { min-width: 880px; }
+@media screen and (max-width: 900px) {
+  table.compare-summary thead tr:first-child th:first-child, table.compare-summary tbody td:first-child { position: sticky; left: 0; background: var(--paper); }
+  table.compare-summary thead tr:first-child th:first-child { z-index: 2; }
+  table.compare-summary tbody td:first-child { z-index: 1; }
+}
 table.compare-pairs { font-size: 13px; }
 table.compare-pairs th { font-size: 11px; padding: 6px 8px; }
 table.compare-pairs td { padding: 6px 8px; }
@@ -18,11 +25,15 @@ table.compare-pairs td:last-child { text-align: left; max-width: 320px; min-widt
 .gallery-pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 26px 28px; margin-top: 2px; }
 .degrade .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .degrade img { display: block; width: 100%; height: auto; background: #111827; }
-.side-line { margin: 5px 0 0; font-size: 12.5px; line-height: 1.45; font-variant-numeric: tabular-nums; color: #3f3a35; }
-.side-tag { font-family: "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; font-weight: 700; font-size: 11.5px; color: var(--ink); margin-right: 2px; }
-.degrade figcaption { margin-top: 6px; font-size: 12.5px; line-height: 1.5; color: #3f3a35; }
+.side-line { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; font-variant-numeric: tabular-nums; color: var(--body); }
+.side-tag { display: inline-block; min-width: 1.1em; font-family: "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; font-weight: 700; font-size: 11.5px; letter-spacing: .04em; color: var(--ink); margin-right: 2px; }
+.degrade figcaption { margin-top: 7px; font-size: 12.5px; line-height: 1.55; color: #3f3a35; }
+.degrade figcaption .delta-line { display: inline-block; margin-top: 2px; font-variant-numeric: tabular-nums; color: var(--ink); }
 @media (max-width: 640px) { .gallery-pairs { grid-template-columns: 1fr; gap: 22px; } }
-@media print { .gallery-pairs { grid-template-columns: repeat(2, 1fr); } }
+@media print {
+  .gallery-pairs { grid-template-columns: repeat(2, 1fr); }
+  table.compare-summary thead tr:first-child th:first-child, table.compare-summary tbody td:first-child { position: static; }
+}
 </style>
 </head>
 <body>
@@ -50,12 +61,33 @@ table.compare-pairs td:last-child { text-align: left; max-width: 320px; min-widt
   {% for row in summary_rows %}
   <div class="label-block">
     <h3>{{ t.label }} {{ row.label }}<span class="count">{{ t.cases }}: {{ row.n_cases }}</span></h3>
-    <div class="table-wrap">
+    <div class="table-wrap" role="region" tabindex="0" aria-label="{{ t.label }} {{ row.label }} · {{ t.summary }}">
     <table class="data compare-summary">
-      <thead><tr><th>{{ t.metric }}</th><th>{{ t.n_pairs }}</th><th>{{ t.mean_a }}</th><th>{{ t.mean_b }}</th><th>{{ t.delta }}</th><th>{{ t.delta_ci }}</th><th>{{ t.b_better }}</th><th>{{ t.a_better }}</th><th>{{ t.tie }}</th><th>{{ t.only_a }}</th><th>{{ t.only_b }}</th><th>{{ t.both_undefined }}</th></tr></thead>
+      <thead>
+        <tr class="groups">
+          <th rowspan="2" scope="col">{{ t.metric }}</th>
+          <th rowspan="2" scope="col">{{ t.n_pairs }}</th>
+          <th colspan="2" class="group group-start" scope="colgroup">{{ t.group_means }}</th>
+          <th colspan="2" class="group group-start" scope="colgroup">{{ t.group_delta }}</th>
+          <th colspan="3" class="group group-start" scope="colgroup">{{ t.group_wins }}</th>
+          <th colspan="3" class="group group-start" scope="colgroup">{{ t.group_undefined }}</th>
+        </tr>
+        <tr class="subheads">
+          <th scope="col" class="group-start">{{ t.sub_a }}</th>
+          <th scope="col">{{ t.sub_b }}</th>
+          <th scope="col" class="group-start">{{ t.sub_delta_mean }}</th>
+          <th scope="col">{{ t.sub_delta_ci }}</th>
+          <th scope="col" class="group-start">{{ t.b_better }}</th>
+          <th scope="col">{{ t.a_better }}</th>
+          <th scope="col">{{ t.tie }}</th>
+          <th scope="col" class="group-start">{{ t.only_a }}</th>
+          <th scope="col">{{ t.only_b }}</th>
+          <th scope="col">{{ t.both_undefined }}</th>
+        </tr>
+      </thead>
       <tbody>
       {% for m in row.metrics %}
-        <tr><td>{{ m.name }}</td><td>{{ m.n_pairs }}</td><td>{{ m.mean_a }}</td><td>{{ m.mean_b }}</td><td>{{ m.mean_delta }}</td><td>{{ m.delta_ci }}</td><td>{{ m.b_better }}</td><td>{{ m.a_better }}</td><td>{{ m.ties }}</td><td>{{ m.only_a }}</td><td>{{ m.only_b }}</td><td>{{ m.both_undefined }}</td></tr>
+        <tr><td>{{ m.name }}</td><td>{{ m.n_pairs }}</td><td class="group-start">{{ m.mean_a }}</td><td>{{ m.mean_b }}</td><td class="group-start">{{ m.mean_delta }}</td><td>{{ m.delta_ci }}</td><td class="group-start">{{ m.b_better }}</td><td>{{ m.a_better }}</td><td>{{ m.ties }}</td><td class="group-start">{{ m.only_a }}</td><td>{{ m.only_b }}</td><td>{{ m.both_undefined }}</td></tr>
       {% endfor %}
       </tbody>
     </table>
@@ -78,7 +110,7 @@ table.compare-pairs td:last-child { text-align: left; max-width: 320px; min-widt
         <div class="side"><img src="{{ e.uri_a }}" alt="A: {{ t.case }} {{ e.case_id }} / {{ t.label }} {{ e.label }}"><p class="side-line"><span class="side-tag">A</span> {{ e.metric }} = {{ e.a_text }}{% if e.unit %} {{ e.unit }}{% endif %}</p></div>
         <div class="side"><img src="{{ e.uri_b }}" alt="B: {{ t.case }} {{ e.case_id }} / {{ t.label }} {{ e.label }}"><p class="side-line"><span class="side-tag">B</span> {{ e.metric }} = {{ e.b_text }}{% if e.unit %} {{ e.unit }}{% endif %}</p></div>
       </div>
-      <figcaption><strong>{{ e.case_id }}</strong> · {{ t.label }} {{ e.label }}<br>Δ{{ e.metric }} = {{ e.delta_text }}{% if e.unit %} {{ e.unit }}{% endif %} (A → B){% if e.note_a or e.note_b %}<br><span class="overlay-note">{% if e.note_a %}A: {{ e.note_a }}{% endif %}{% if e.note_a and e.note_b %} · {% endif %}{% if e.note_b %}B: {{ e.note_b }}{% endif %}</span>{% endif %}</figcaption>
+      <figcaption><strong>{{ e.case_id }}</strong> · {{ t.label }} {{ e.label }}<br><span class="delta-line">Δ{{ e.metric }} = {{ e.delta_text }}{% if e.unit %} {{ e.unit }}{% endif %} (A → B)</span>{% if e.note_a or e.note_b %}<br><span class="overlay-note">{% if e.note_a %}A: {{ e.note_a }}{% endif %}{% if e.note_a and e.note_b %} · {% endif %}{% if e.note_b %}B: {{ e.note_b }}{% endif %}</span>{% endif %}</figcaption>
     </figure>
     {% endfor %}
   </div>
@@ -89,7 +121,7 @@ table.compare-pairs td:last-child { text-align: left; max-width: 320px; min-widt
 <section id="per-case">
   <h2><span class="secno">3</span>{{ t.pairs_title }}</h2>
   <p class="muted">{{ t.pairs_table_note }}</p>
-  <div class="table-wrap">
+  <div class="table-wrap" role="region" tabindex="0" aria-label="{{ t.pairs_title }}">
   <table class="data compare-pairs">
     <thead><tr><th>{{ t.case }}</th><th>{{ t.label }}</th><th>DSC A</th><th>DSC B</th><th>ΔDSC</th><th>{{ hd95_header }} A</th><th>{{ hd95_header }} B</th><th>ΔHD95</th><th>{{ t.undefined_reasons }}</th></tr></thead>
     <tbody>{% for row in pair_rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>

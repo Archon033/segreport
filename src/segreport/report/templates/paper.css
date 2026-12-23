@@ -30,11 +30,12 @@ table.data th:first-child, table.data td:first-child { text-align: left; padding
 table.data th:last-child, table.data td:last-child { padding-right: 2px; }
 table.data tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
 .table-note { margin: 7px 0 0; font-size: 12.5px; color: var(--muted); }
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; scrollbar-width: thin; }
+.table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .table-wrap table { min-width: 560px; }
 table.cases { font-size: 12.5px; }
-table.cases th { font-size: 11px; padding: 6px 7px; }
-table.cases td { padding: 5px 7px; }
+table.cases th { font-size: 11px; padding: 6px 4px; }
+table.cases td { padding: 5px 4px; }
 table.cases td:last-child { text-align: left; max-width: 320px; min-width: 190px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 .figures { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 28px; margin-top: 4px; }
 figure { margin: 0; }
@@ -55,4 +56,4 @@ footer { margin-top: 46px; padding-top: 10px; border-top: 1px solid var(--rule);
 @media (min-width: 760px) { .metadata .wide { grid-column: span 2; } }
 @page { size: A4; margin: 16mm 16mm 18mm; }
 @media (max-width: 640px) { .page { padding: 18px 16px 40px; } h1 { font-size: 26px; } .figures { grid-template-columns: 1fr; } section { margin-top: 32px; } .doc-line { letter-spacing: .06em; font-size: 11.5px; } }
-@media print { body { background:#fff; font-size: 10.5pt; } .masthead { padding-top: 0; } .page { max-width: none; padding: 0; } h1 { font-size: 22pt; } section { margin-top: 20px; } h2, h3 { break-after: avoid; } figure, table, pre, .note, .warnings { break-inside: avoid; } .gallery { grid-template-columns: repeat(3, 1fr); } .table-wrap { overflow: visible; } table.cases { font-size: 8.5pt; } }
+@media print { body { background:#fff; font-size: 10.5pt; } .masthead { padding-top: 0; } .page { max-width: none; padding: 0; } h1 { font-size: 22pt; } section { margin-top: 20px; } h2, h3 { break-after: avoid; } figure, pre, .note, .warnings, tr { break-inside: avoid; } thead { display: table-header-group; } p { orphans: 2; widows: 2; } .gallery { grid-template-columns: repeat(3, 1fr); } .table-wrap { overflow: visible; } table.cases { font-size: 8.5pt; } footer { margin-top: 16px; break-before: avoid; } }

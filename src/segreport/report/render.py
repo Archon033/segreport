@@ -177,19 +177,23 @@ def _build_view(bundle: ReportBundle, out_dir: Path) -> dict:
     ]
 
     charts_view: list[dict] = []
-    svg = charts.metrics_bar_svg(bundle.summaries, ('dsc', 'iou'), ylim=(0.0, 1.08), ylabel='score')
+    caption = t['chart_metrics']
+    svg = charts.metrics_bar_svg(bundle.summaries, ('dsc', 'iou'), ylim=(0.0, 1.08), ylabel='score', aria_label=caption)
     if svg:
-        charts_view.append({'svg': svg, 'caption': t['chart_metrics']})
+        charts_view.append({'svg': svg, 'caption': caption})
     dist_unit = 'pixels / voxels' if bundle.spacing_assumed else 'mm'
-    svg = charts.metrics_bar_svg(bundle.summaries, ('hd95', 'asd'), ylim=None, ylabel=f'distance ({dist_unit})')
+    caption = t['chart_distance']
+    svg = charts.metrics_bar_svg(bundle.summaries, ('hd95', 'asd'), ylim=None, ylabel=f'distance ({dist_unit})', aria_label=caption)
     if svg:
-        charts_view.append({'svg': svg, 'caption': t['chart_distance']})
-    svg = charts.dsc_boxplot_svg(bundle.summaries, bundle.results)
+        charts_view.append({'svg': svg, 'caption': caption})
+    caption = t['chart_dsc_dist']
+    svg = charts.dsc_boxplot_svg(bundle.summaries, bundle.results, aria_label=caption)
     if svg:
-        charts_view.append({'svg': svg, 'caption': t['chart_dsc_dist']})
-    svg = charts.size_scatter_svg(bundle.summaries, bundle.results)
+        charts_view.append({'svg': svg, 'caption': caption})
+    caption = t['chart_size_scatter']
+    svg = charts.size_scatter_svg(bundle.summaries, bundle.results, aria_label=caption)
     if svg:
-        charts_view.append({'svg': svg, 'caption': t['chart_size_scatter']})
+        charts_view.append({'svg': svg, 'caption': caption})
 
     case_headers = [
         t['case'], t['label'], t['gt_size'], t['pred_size'], t['tp'], t['fp'], t['fn'],

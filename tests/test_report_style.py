@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pytest
 
@@ -30,7 +32,7 @@ def _report(tmp_path, lang: str) -> str:
 
 
 @pytest.mark.parametrize('lang', ['en', 'zh'])
-def test_report_has_no_ai_landing_page_styles(tmp_path, lang):
+def test_report_avoids_landing_page_styles(tmp_path, lang):
     html = _report(tmp_path, lang)
     lower = html.lower()
     for token in FORBIDDEN:
@@ -54,9 +56,49 @@ def test_zh_report_uses_chinese_figure_numbering(tmp_path):
 
 def test_report_has_section_numbers_and_print_sheet(tmp_path):
     html = _report(tmp_path, 'en')
-    for n in range(1, 6):
+    for n in range(1, 7):
         assert f'<span class="secno">{n}</span>' in html
+    assert '<span class="secno">7</span>' not in html
     assert '@page { size: A4' in html
+
+
+@pytest.mark.parametrize('lang', ['en', 'zh'])
+def test_report_has_six_ordered_sections_with_limitations_last(tmp_path, lang):
+    html = _report(tmp_path, lang)
+    positions = [html.index(f'<span class="secno">{n}</span>') for n in range(1, 7)]
+    assert positions == sorted(positions)
+    assert '<section id="limitations">' in html
+    methods = html.split('<section id="methods">', 1)[1].split('</section>', 1)[0]
+    assert 'segreport report' in methods
+    assert 'class="secno">6</span>' not in methods
+    limitations = html.split('<section id="limitations">', 1)[1].split('</section>', 1)[0]
+    assert '<ol>' in limitations and '<li>' in limitations
+    assert 'segreport report' not in limitations
+
+
+def test_inline_svg_ids_are_unique_and_named(tmp_path):
+    html = _report(tmp_path, 'en')
+    ids = re.findall(r'\bid="([^"]+)"', html)
+    assert len(ids) > 20
+    assert len(ids) == len(set(ids))
+    svg_tags = re.findall(r'<svg\b[^>]*>', html)
+    assert len(svg_tags) >= 3
+    for tag in svg_tags:
+        assert 'role="img"' in tag
+        assert 'aria-label="' in tag
+    assert 'aria-label="DSC distribution per label"' in html
+    assert 'aria-label="DSC vs ground-truth foreground size"' in html
+
+
+def test_table_scroll_regions_and_print_rules(tmp_path):
+    html = _report(tmp_path, 'en')
+    assert 'role="region" tabindex="0" aria-label="Label 1 · Summary"' in html
+    assert 'role="region" tabindex="0" aria-label="Per-case metrics"' in html
+    assert '.table-wrap:focus-visible' in html
+    assert 'thead { display: table-header-group; }' in html
+    assert 'tr { break-inside: avoid; }' in html
+    assert 'figure, pre, .note, .warnings, tr { break-inside: avoid; }' in html
+    assert '.table-wrap { overflow: visible; }' in html
 
 
 def test_report_keeps_methods_and_reproduce_block(tmp_path):

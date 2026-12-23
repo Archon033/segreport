@@ -31,7 +31,7 @@
   {% for row in summary_rows %}
   <div class="label-block">
     <h3>{{ t.label }} {{ row.label }}<span class="count">{{ t.cases }}: {{ row.n_cases }}</span></h3>
-    <div class="table-wrap">
+    <div class="table-wrap" role="region" tabindex="0" aria-label="{{ t.label }} {{ row.label }} · {{ t.summary }}">
     <table class="data summary">
       <thead><tr><th>{{ t.metric }}</th><th>{{ t.mean }}</th><th>{{ t.sd }}</th><th>{{ t.ci95 }}</th><th>{{ t.n_defined }}</th><th>{{ t.n_undefined }}</th></tr></thead>
       <tbody>
@@ -77,7 +77,7 @@
 
 <section id="per-case">
   <h2><span class="secno">4</span>{{ t.per_case }}</h2>
-  <div class="table-wrap">
+  <div class="table-wrap" role="region" tabindex="0" aria-label="{{ t.per_case }}">
   <table class="data cases">
     <thead><tr>{% for h in case_headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
     <tbody>{% for row in cases %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
@@ -88,10 +88,13 @@
 <section id="methods">
   <h2><span class="secno">5</span>{{ t.methods_title }}</h2>
   <ol>{% for m in methods %}<li>{{ m }}</li>{% endfor %}</ol>
-  <h3>{{ t.limitations_title }}</h3>
-  <ol>{% for m in limitations %}<li>{{ m }}</li>{% endfor %}</ol>
   <p class="reproduce"><strong>{{ t.reproduce }}</strong></p>
   <pre><code>{{ reproduce }}</code></pre>
+</section>
+
+<section id="limitations">
+  <h2><span class="secno">6</span>{{ t.limitations_title }}</h2>
+  <ol>{% for m in limitations %}<li>{{ m }}</li>{% endfor %}</ol>
 </section>
 <footer>{{ footer }}</footer>
 </main>

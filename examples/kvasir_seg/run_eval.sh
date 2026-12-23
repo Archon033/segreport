@@ -3,13 +3,16 @@
 # Prerequisites: download_data.py, train.py --mode a, train.py --mode b (see README.md).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Run from the example directory with relative paths so report metadata and the
+# reproduce command do not embed a machine-specific checkout location.
+cd "$HERE"
 PY="${PYTHON:-python}"
 SEGREPORT="${SEGREPORT:-segreport}"
 LANG_REPORT="${LANG_REPORT:-zh}"
-DATA="$HERE/data/Kvasir-SEG"
-RUNS="$HERE/runs"
-EVAL="$HERE/eval"
-RESULTS="$HERE/results"
+DATA="data/Kvasir-SEG"
+RUNS="runs"
+EVAL="eval"
+RESULTS="results"
 
 for ckpt in "$RUNS/a/model.pt" "$RUNS/b/model.pt"; do
   if [[ ! -f "$ckpt" ]]; then

@@ -2,11 +2,11 @@
 
 Turn segmentation predictions into one **self-contained HTML report**: per-label metrics, bootstrap confidence intervals, worst-case error overlays, and CSV/JSON tables.
 
-Most evaluation scripts stop at a mean Dice. `segreport` is a small CLI for the step after training: it handles the awkward cases explicitly (empty ground truth, empty prediction, ignore labels, missing pairs), quantifies uncertainty with a case-level bootstrap, and shows the errors that matter in a gallery you can open offline or attach to a PR, paper appendix, or portfolio.
+Most evaluation scripts stop at a mean Dice. `segreport` is a small CLI for the step after training: it handles the awkward cases explicitly (empty ground truth, empty prediction, ignore labels, missing pairs), quantifies uncertainty with a case-level bootstrap, and shows the errors that matter in a gallery you can open offline or attach to a PR or paper appendix.
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
-> Status: v0.2.0. The package is not on PyPI yet; install from source for now. Demo data is synthetic (predictions are controlled perturbations of the ground truth), not model output.
+> Status: v0.2.1. The package is not on PyPI yet; install from source for now. Demo data is synthetic (predictions are controlled perturbations of the ground truth), not model output.
 
 ![2D evaluation report in the paper-style layout](docs/screenshots/report_2d_en.png)
 
@@ -174,12 +174,14 @@ Full definitions, formulas, and the empty-case decision table are in [`docs/METR
 
 ## Report contents
 
-1. Header: timestamp (UTC), tool version, input type, labels, spacing (with an explicit 'assumed' note when applicable), the optional note (used by `demo`), and warnings.
-2. Per-label summary table with mean, SD, 95% CI, n defined, n undefined, and empty-case counts.
-3. Charts: overlap metrics and boundary distances with CI error bars, DSC distribution box plot, DSC vs GT foreground size scatter.
-4. Worst cases: lowest DSC and highest HD95 per label, with TP (grey) / FP (red) / FN (blue) overlays. 3D overlays show the last-axis slice with the most errors and label it (e.g. `slice 23/48`).
-5. Per-case table with counts, all metrics, and undefined reasons.
-6. Methods, limitations, and the exact reproduce command.
+The masthead holds the timestamp (UTC), tool version, input type, labels, spacing (with an explicit 'assumed' note when applicable), the optional note used by `demo`, and any warnings. Below it are six numbered sections:
+
+1. Per-label summary: mean, SD, 95% CI, n defined, n undefined, and empty-case counts.
+2. Charts: overlap metrics and boundary distances with CI error bars, DSC distribution box plot, DSC vs GT foreground size scatter.
+3. Worst cases: lowest DSC and highest HD95 per label, with TP (grey) / FP (red) / FN (blue) overlays. 3D overlays show the last-axis slice with the most errors and label it (e.g. `slice 23/48`).
+4. Per-case metrics: counts, all six metrics, and undefined reasons.
+5. Methods, metric definitions, and the exact reproduce command.
+6. Limitations.
 
 The layout is a single-column paper/technical report: warm paper background, serif body text, tabular figures, hairline rules, and one dark-red accent reserved for section numbers; no gradients, shadows, scripts or external assets. Colour and font tokens, the banned-pattern list, and how to re-check with Impeccable and Playwright screenshots are in [`docs/STYLE.md`](docs/STYLE.md).
 
@@ -197,7 +199,7 @@ The layout is a single-column paper/technical report: warm paper background, ser
 
 ```bash
 pip install -e ".[dev]"
-pytest            # 100 tests, no network needed
+pytest            # 106 tests, no network needed
 python -m build   # sdist + wheel in dist/
 ```
 
@@ -214,17 +216,19 @@ src/segreport/
   io/               pairing, PNG, NIfTI, mask loading
   report/           i18n, charts, render, compare render, demo, HTML templates and shared paper.css
 examples/kvasir_seg/  Kvasir-SEG real case study: download, train, predict, evaluate, results/
-docs/               DESIGN.md, METRICS.md, STYLE.md, CASE_STUDY_KVASIR.md, ORAL_DEFENSE.md, BACKLOG.md
-tests/              100 pytest tests
+docs/               DESIGN.md, METRICS.md, STYLE.md, CASE_STUDY_KVASIR.md, DESIGN_FAQ.md, RELEASING.md, BACKLOG.md
+tests/              106 pytest tests
 ```
 
-## Oral walkthrough
+## Documentation
 
-[`docs/ORAL_DEFENSE.md`](docs/ORAL_DEFENSE.md) is written for a non-coder owner: six product-acceptance questions with reference answers and where to look in the report, a one-page plain-language primer on the metrics and the flow, plus fifteen interview-style technical questions (explicitly marked as interview preparation, not acceptance).
+- [`docs/DESIGN_FAQ.md`](docs/DESIGN_FAQ.md) (Chinese): design questions and answers, a walkthrough of the metrics and data flow, implementation notes, and measured results.
+- [`docs/CASE_STUDY_KVASIR.md`](docs/CASE_STUDY_KVASIR.md): real-data case study, failure analysis and its limits.
+- [`docs/STYLE.md`](docs/STYLE.md): report visual rules; [`docs/RELEASING.md`](docs/RELEASING.md): release and PyPI publishing setup.
 
 ## Roadmap
 
-Delivered and still-open ideas are tracked in [`docs/BACKLOG.md`](docs/BACKLOG.md). Changes in v0.2.0 are listed in [`CHANGELOG.md`](CHANGELOG.md). Nothing is accepted into a release without a concrete user need.
+Released changes are recorded in [`CHANGELOG.md`](CHANGELOG.md); directions that are not yet scheduled are listed in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 
 ## License
 

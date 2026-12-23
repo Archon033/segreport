@@ -405,3 +405,36 @@ def test_demo_includes_controlled_2d_comparison(tmp_path):
     assert '分割结果对比报告' in html and '受控扰动' in html and 'data:image/png;base64,' in html
     assert html.count('<img') == 24
     assert '(last axis)' not in html  # 2D demo has no 3D slice notes
+
+
+def test_compare_summary_has_grouped_headers_and_scroll_regions(basic):
+    html = basic['html']
+    for label in ('Means', 'Paired difference Δ (B − A)', 'Better cases', 'Not paired', 'Baseline A', 'Candidate B'):
+        assert f'>{label}</th>' in html
+    assert html.count('scope="colgroup"') == 8
+    assert html.count('rowspan="2" scope="col"') == 4
+    assert html.count('class="group group-start"') == 8
+    assert 'tr class="subheads"' in html
+    assert 'role="region" tabindex="0" aria-label="Label 1 · Summary"' in html
+    assert 'role="region" tabindex="0" aria-label="Paired per-case metrics"' in html
+    assert 'position: sticky; left: 0; background: var(--paper);' in html
+    assert '@media screen and (max-width: 900px)' in html
+    assert 'position: static;' in html
+    assert 'thead { display: table-header-group; }' in html
+    # Group boundaries sit before columns 3, 5, 7 and 10 in every metric row.
+    first_row = html.split('<tbody>', 1)[1].split('</tr>', 1)[0]
+    assert first_row.count('class="group-start"') == 4
+    assert '<td class="group-start">' in first_row
+    assert 'class="delta-line"' in html
+
+
+def test_compare_grouped_headers_in_chinese(tmp_path):
+    gt_dir, a_dir, b_dir = _png_triplet(tmp_path / 'data', _basic_cases())
+    paths = _compare(tmp_path, gt_dir, a_dir, b_dir, bootstrap=0, lang='zh')
+    html = paths['compare_html'].read_text(encoding='utf-8')
+    for label in ('均值', '配对差 Δ（B − A）', '更优案例数', '未配对', '基线 A', '候选 B'):
+        assert f'>{label}</th>' in html
+    assert 'aria-label="标签 1 · 摘要"' in html
+    assert 'aria-label="逐例配对指标"' in html
+    assert html.count('scope="colgroup"') == 8
+    assert 'ΔDSC' in html and '(last axis)' not in html

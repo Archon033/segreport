@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import html
 import io
+import itertools
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -48,6 +51,8 @@ LABEL_COLORS = ['#1f3a5f', '#8a2f1f', '#3f6b4f', '#6b5b95', '#8a6d1f', '#4a6b7c'
 INK = '#44403c'
 GRID = '#e3ded5'
 
+_SVG_COUNTER = itertools.count(1)
+
 matplotlib.rcParams.update({
     'font.family': 'serif',
     'font.serif': ['DejaVu Serif', 'Times New Roman', 'Georgia', 'serif'],
@@ -62,13 +67,40 @@ matplotlib.rcParams.update({
 })
 
 
-def _fig_to_svg(fig) -> str:
+def _fig_to_svg(fig, aria_label: str | None = None) -> str:
+    """Serialise a figure as inline SVG with document-unique ids and an accessible name.
+
+    Matplotlib numbers its internal ids from ``figure_1`` for every call, so several
+    charts in one HTML report would otherwise repeat ids. Each serialised figure gets
+    a counter prefix; id declarations and local references are rewritten together.
+    """
     buf = io.BytesIO()
     fig.savefig(buf, format='svg', bbox_inches='tight', metadata={'Date': None}, transparent=True)
     plt.close(fig)
     svg = buf.getvalue().decode('utf-8')
     start = svg.find('<svg')
-    return svg[start:] if start >= 0 else svg
+    svg = svg[start:] if start >= 0 else svg
+    prefix = f'fig{next(_SVG_COUNTER)}'
+    ids = set(re.findall(r'\bid="([^"]+)"', svg))
+    if ids:
+        pattern = re.compile(r'(\bid="|url\(#|href="#)([^"\)]+)')
+
+        def _rename(match: re.Match[str]) -> str:
+            head, value = match.group(1), match.group(2)
+            if value not in ids:
+                return match.group(0)
+            new = f'{prefix}-{value}'
+            if head.startswith('url'):
+                return f'url(#{new}'
+            if head.startswith('href'):
+                return f'href="#{new}'
+            return f'id="{new}'
+
+        svg = pattern.sub(_rename, svg)
+    attrs = ' role="img"'
+    if aria_label:
+        attrs += f' aria-label="{html.escape(aria_label, quote=True)}"'
+    return svg.replace('<svg', '<svg' + attrs, 1)
 
 
 def _style(ax) -> None:
@@ -88,6 +120,7 @@ def metrics_bar_svg(
     metrics: tuple[str, ...],
     ylim: tuple[float, float] | None = None,
     ylabel: str = 'score',
+    aria_label: str | None = None,
 ) -> str | None:
     any_data = any(any(s.metrics[m].mean is not None for m in metrics) for s in summaries)
     if not any_data:
@@ -96,6 +129,7 @@ def metrics_bar_svg(
     fig, ax = plt.subplots(figsize=(max(5.2, 1.2 * len(labels) + 2.6), 3.2))
     x = np.arange(len(labels))
     width = 0.8 / len(metrics)
+    annotations: list[tuple[float, float, float]] = []
     for i, m in enumerate(metrics):
         vals: list[float] = []
         errs: list[list[float]] = []
@@ -117,21 +151,33 @@ def metrics_bar_svg(
         has_err = any((e[0] > 0 or e[1] > 0) for e in errs)
         yerr = np.asarray(errs, dtype=float).T if has_err else None
         ax.bar(offsets, vals, width=width, color=METRIC_COLORS.get(m, '#57534e'), label=METRIC_NAMES.get(m, m), edgecolor='none', yerr=yerr, capsize=3, error_kw={'elinewidth': 0.9, 'ecolor': INK})
-        for xi, v, ok in zip(offsets, vals, defined):
+        for xi, v, ok, err in zip(offsets, vals, defined, errs):
             if ok:
-                ax.text(xi, v + 0.015, f'{v:.2f}', ha='center', va='bottom', fontsize=7.2, color=INK)
+                # Anchor labels above the upper error-bar cap, not on top of the bar.
+                annotations.append((xi, v + float(err[1]), v))
     ax.set_xticks(x)
     ax.set_xticklabels([f'label {n}' for n in labels])
     ax.set_ylabel(ylabel)
     if ylim is not None:
-        ax.set_ylim(*ylim)
+        lo, hi = ylim
+        ax.set_ylim(lo, hi)
+        pad = (hi - lo) * 0.015
+    else:
+        top = max((a[1] for a in annotations), default=0.0)
+        if top > 0:
+            ax.set_ylim(0.0, top * 1.12)
+            pad = top * 0.018
+        else:
+            pad = 0.015
+    for xi, top, value in annotations:
+        ax.text(xi, top + pad, f'{value:.2f}', ha='center', va='bottom', fontsize=7.2, color=INK)
     ax.legend(frameon=False, fontsize=8, ncol=len(metrics), loc='upper center', bbox_to_anchor=(0.5, 1.14))
     _style(ax)
     fig.tight_layout()
-    return _fig_to_svg(fig)
+    return _fig_to_svg(fig, aria_label)
 
 
-def dsc_boxplot_svg(summaries: list[LabelSummary], results: list[CaseLabelResult]) -> str | None:
+def dsc_boxplot_svg(summaries: list[LabelSummary], results: list[CaseLabelResult], aria_label: str | None = None) -> str | None:
     data: list[list[float]] = []
     ticks: list[str] = []
     for s in summaries:
@@ -158,10 +204,10 @@ def dsc_boxplot_svg(summaries: list[LabelSummary], results: list[CaseLabelResult
     ax.set_ylim(0.0, 1.05)
     _style(ax)
     fig.tight_layout()
-    return _fig_to_svg(fig)
+    return _fig_to_svg(fig, aria_label)
 
 
-def size_scatter_svg(summaries: list[LabelSummary], results: list[CaseLabelResult]) -> str | None:
+def size_scatter_svg(summaries: list[LabelSummary], results: list[CaseLabelResult], aria_label: str | None = None) -> str | None:
     fig, ax = plt.subplots(figsize=(5.6, 3.2))
     any_pts = False
     for i, s in enumerate(summaries):
@@ -182,7 +228,7 @@ def size_scatter_svg(summaries: list[LabelSummary], results: list[CaseLabelResul
     ax.legend(frameon=False, fontsize=8)
     _style(ax)
     fig.tight_layout()
-    return _fig_to_svg(fig)
+    return _fig_to_svg(fig, aria_label)
 
 
 def make_overlay_png(gt: np.ndarray, pred: np.ndarray, image: np.ndarray | None = None) -> tuple[bytes, int | None, int | None]:

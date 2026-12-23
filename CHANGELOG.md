@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1
+- Single-report structure: limitations are now the standalone sixth numbered section; methods and reproduce command stay in section 5. Charts put value labels above the upper error-bar cap with headroom; inline SVG ids are unique per figure and each chart carries `role="img"` with a localized `aria-label`.
+- Compare summary: two-level grouped headers (means, paired Δ, better-case counts, not-paired counts) with group rules; data columns and values are unchanged. Numeric cells do not wrap, and the first column stays visible while scrolling on narrow screens.
+- Tables and print: wide tables are focusable, labelled scroll regions; per-case padding lets the single-report table fit a 1000 px page; printed tables repeat their header on each page and rows are not split; the footer stays with content; degradation captions separate side values and Δ with tabular figures.
+- Documentation: README editions reorganised around installation, usage, report contents and documentation links. `docs/ORAL_DEFENSE.md` is replaced by `docs/DESIGN_FAQ.md` (Chinese engineering Q&A covering design decisions, implementation notes and measured results). Backlog, design non-goals and style guide now describe only the project and its product directions.
+- Release tooling: `.github/workflows/publish.yml` builds and checks distributions, then publishes manually to TestPyPI or PyPI via OIDC trusted publishing; `docs/RELEASING.md` documents the one-time account setup. No PyPI or TestPyPI upload was performed for this release.
+- Kvasir-SEG example: `run_eval.sh` uses paths relative to the example directory, so committed reports and reproduce commands are portable. Reports, CSV/JSON and overlays were regenerated from the existing checkpoints; metrics are numerically identical to 0.2.0 (CSV files are byte-identical).
+- 6 additional tests for section structure, SVG ids/accessible names, scroll regions, print rules and grouped compare headers; 106 tests total, version bumped to 0.2.1.
+
 ## 0.2.0
 - Paper/technical-report visual redesign for single reports: single column, warm paper, serif text, tabular figures, one restraint accent colour; charts restyled with muted journal palette and transparent background. Shared stylesheet in `src/segreport/report/templates/paper.css`, rules in `docs/STYLE.md`.
 - `segreport compare`: paired baseline (A) vs candidate (B) comparison on identical ground truth. Per-label, per-metric paired means, Δ = B − A, case-level bootstrap 95% CI of the paired mean difference, B-better / A-better / tie counts, and separate counts for A-only, B-only and both-undefined cases.

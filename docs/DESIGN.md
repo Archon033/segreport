@@ -4,10 +4,10 @@
 Turn segmentation ground truth (GT) and predictions into a self-contained evaluation report: metrics, confidence intervals, worst-case examples and error analysis.
 
 ## Status
-v0.2.0 adds a paired baseline-vs-candidate comparison (`segreport compare`) and a paper/technical-report visual language; the single-report evaluation remains as in v0.1.0.
+v0.2.1 contains documentation, report-layout and release-tooling refinements; no metric or CLI semantics changed. The package is still pre-1.0; the public CLI, configuration fields and output schemas may evolve.
 
 ## Non-goals
-No training/inference inside the package, no DICOM, no GeoTIFF, no detection metrics, no DOCX/PDF export, no GUI, no LLM integration, no resampling/registration. The Kvasir-SEG example trains models with PyTorch in `examples/` only; PyTorch is not a package dependency.
+No training/inference inside the package, no LLM integration, no multi-model comparison beyond paired A/B. No DICOM, GeoTIFF, detection/classification metrics, DOCX/PDF export, GUI or web front-end. No resampling, registration or orientation correction. The Kvasir-SEG example trains models with PyTorch in `examples/` only; PyTorch is not a package dependency.
 
 ## Data flow
 CLI -> config validation -> case discovery/pairing -> per-case loading (PNG/NIfTI) -> per-label binary masks -> metrics -> analysis -> charts/overlays -> HTML + CSV/JSON.
@@ -29,9 +29,6 @@ CLI -> config validation -> case discovery/pairing -> per-case loading (PNG/NIfT
 - Empty-case convention and HD95/ASD definitions are documented in `docs/METRICS.md` and covered by tests.
 - 2D: PNG integer label masks; spacing optional (`--spacing row,col`, default 1x1 px, marked assumed). 3D: NIfTI label volumes; spacing from header; shape/spacing mismatch is an error; affine difference is a warning (no resampling).
 - Outputs: `report.html` (self-contained, offline), `metrics.csv`, `summary.csv`, `metrics.json`, `overlays/*.png`; compare mode writes `compare.html`, `compare.csv`, `compare.json`, `overlays/*.png` (A/B side by side).
-- Report visual language: single-column paper/technical report, no gradients/shadows/rounded cards/scripts/external assets; tokens and banned list in `docs/STYLE.md`, guarded by `tests/test_report_style.py`.
+- Report visual language: single-column paper/technical report, no gradients/shadows/rounded cards/scripts/external assets; tokens and banned list in `docs/STYLE.md`, guarded by `tests/test_report_style.py`. The single report has six numbered sections (summary, charts, worst cases, per-case metrics, methods, limitations); compare has four (summary, degradation cases, per-case pairs, methods and limits).
 - Report language: `--lang en|zh`.
 - Dependencies: numpy, scipy, nibabel, Pillow, Jinja2, matplotlib; no GPU, no network at runtime.
-
-## Out of scope for this MVP
-Resume/interview material, job applications, promotion, DICOM/GeoTIFF/DOCX/PDF/GUI/multi-model compare, ACDC/company data.

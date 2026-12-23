@@ -1,9 +1,9 @@
 {
   "tool": {
     "name": "segreport",
-    "version": "0.2.0"
+    "version": "0.2.1"
   },
-  "generated_at": "2026-12-23T19:07:54+00:00",
+  "generated_at": "2026-12-23T19:38:16+00:00",
   "kind": "png",
   "labels": [
     1
@@ -11,10 +11,10 @@
   "note": null,
   "warnings": [],
   "config": {
-    "gt_dir": "F:\\1\\segreport\\examples\\kvasir_seg\\eval\\gt",
-    "pred_a_dir": "F:\\1\\segreport\\examples\\kvasir_seg\\eval\\pred_a",
-    "pred_b_dir": "F:\\1\\segreport\\examples\\kvasir_seg\\eval\\pred_b",
-    "images_dir": "F:\\1\\segreport\\examples\\kvasir_seg\\eval\\images",
+    "gt_dir": "eval\\gt",
+    "pred_a_dir": "eval\\pred_a",
+    "pred_b_dir": "eval\\pred_b",
+    "images_dir": "eval\\images",
     "labels": [
       1
     ],

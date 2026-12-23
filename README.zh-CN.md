@@ -2,9 +2,9 @@
 
 把分割预测结果变成一份**自包含的 HTML 评测报告**：逐标签指标、bootstrap 置信区间、最差案例错误叠加图，以及 CSV / JSON 表格。
 
-很多评测脚本只给出一个平均 Dice。`segreport` 面向训练之后的环节：显式处理边界情况（空真值、空预测、ignore 标签、配对缺失），用案例级 bootstrap 量化不确定性，并把需要优先排查的错误案例做成可离线打开的画廊，方便贴在 PR、论文附录或个人作品集里。
+很多评测脚本只给出一个平均 Dice。`segreport` 面向训练之后的环节：显式处理边界情况（空真值、空预测、ignore 标签、配对缺失），用案例级 bootstrap 量化不确定性，并把需要优先排查的错误案例做成可离线打开的画廊，方便贴在 PR 或论文附录里。
 
-> 状态：v0.2.0，尚未发布到 PyPI，目前从源码安装。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
+> 状态：v0.2.1，尚未发布到 PyPI，目前从源码安装。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
 
 ![论文风格的中文 2D 评测报告](docs/screenshots/report_2d.png)
 
@@ -172,12 +172,14 @@ B 的重叠指标明显更好（DSC、IoU、Recall、Precision 的配对 Δ 95% 
 
 ## 报告内容
 
-1. 页头：生成时间（UTC）、工具版本、输入类型、标签、间距（假设时明确标注）、可选备注（`demo` 使用）与警告。
-2. 逐标签摘要表：均值、标准差、95% CI、有定义数、未定义数、空 GT/空预测案例数。
-3. 图表：重叠指标与边界距离（带 95% CI 误差棒）、DSC 分布箱线图、DSC 与 GT 前景大小散点图。
-4. 最差案例：每个标签 DSC 最低与 HD95 最高，附 TP（灰）/ FP（红）/ FN（蓝）叠加图；3D 显示最后一轴上错误最多的切片并标注（如 `切片 23/48`）。
-5. 逐例指标表：计数、全部指标、未定义原因。
-6. 方法、限制与完整复现命令。
+页头包含生成时间（UTC）、工具版本、输入类型、标签、间距（假设时明确标注）、可选备注（`demo` 使用）与警告。正文为六个编号章节：
+
+1. 摘要：逐标签均值、标准差、95% CI、有定义数、未定义数与空 GT/空预测案例数。
+2. 图表：重叠指标与边界距离（带 95% CI 误差棒）、DSC 分布箱线图、DSC 与 GT 前景大小散点图。
+3. 最差案例：每个标签 DSC 最低与 HD95 最高，附 TP（灰）/ FP（红）/ FN（蓝）叠加图；3D 显示最后一轴上错误最多的切片并标注（如 `切片 23/48`）。
+4. 逐例指标：计数、全部六项指标与未定义原因。
+5. 方法与口径：指标定义与完整复现命令。
+6. 限制与适用范围。
 
 版式是单栏论文/技术报告风：暖纸底、衬线正文、等宽数字、细分隔线，一个暗红强调色只用于章节号；无渐变、无阴影、无脚本、无外部资源。颜色与字体 token、禁用清单以及用 Impeccable 检测和 Playwright 截图复核的方法见 [`docs/STYLE.md`](docs/STYLE.md)。
 
@@ -185,7 +187,7 @@ B 的重叠指标明显更好（DSC、IoU、Recall、Precision 的配对 Δ 95% 
 
 - 不做重采样、配准或方向校正；形状不一致、间距不一致直接报错；仿射/方向差异仅警告。
 - 不做模型推理，预测按原样评测。
-- 2D PNG 间距由用户给定；不传时假设 1×1 像素并明确标注。
+- 2D PNG 间距由 `--spacing` 给定；不传时假设 1×1 像素并明确标注。
 - HD95/ASD 依赖上述表面定义；其他工具（如 DeepMind surface-distance、medpy）口径可能不同，在单像素厚结构上尤其明显。
 - 3D 叠加图只展示一张切片，用于快速排查，不是完整的 3D 查看器。
 - 对比模式的配对 CI 只描述被评测的配对案例。若 A、B 的未定义情况不同（例如候选更常输出空掩码），配对均值只代表两边都有定义的子集，需结合未定义计数阅读。
@@ -195,7 +197,7 @@ B 的重叠指标明显更好（DSC、IoU、Recall、Precision 的配对 Δ 95% 
 
 ```bash
 pip install -e ".[dev]"
-pytest            # 100 个测试，无需联网
+pytest            # 106 个测试，无需联网
 python -m build   # 在 dist/ 生成 sdist 与 wheel
 ```
 
@@ -212,17 +214,19 @@ src/segreport/
   io/               配对、PNG、NIfTI、掩码加载
   report/           i18n、图表、渲染、演示、HTML 模板（含 compare 渲染与共享样式）
 examples/kvasir_seg/  Kvasir-SEG 真实案例：下载、训练、预测、评测脚本与 results/
-docs/               DESIGN.md、METRICS.md、STYLE.md、CASE_STUDY_KVASIR.md、ORAL_DEFENSE.md、BACKLOG.md
-tests/              100 个 pytest 测试
+docs/               DESIGN.md、METRICS.md、STYLE.md、CASE_STUDY_KVASIR.md、DESIGN_FAQ.md、RELEASING.md、BACKLOG.md
+tests/              106 个 pytest 测试
 ```
 
-## 口述验收与讲解
+## 文档
 
-[`docs/ORAL_DEFENSE.md`](docs/ORAL_DEFENSE.md) 分三层：**产品验收 6 题**（附参考答案和“在报告里看哪里”，不需要写代码）、**一页白话原理速览**（数据流、指标直觉、空集规则表、bootstrap、3D 切片）、**面试技术 15 题**（明确标注为面试准备，不是验收，附学习顺序）。文末有 5 道请你用自己的话回答的验收题。
+- [`docs/DESIGN_FAQ.md`](docs/DESIGN_FAQ.md)：设计问答、指标与数据流讲解、实现细节与实测记录。
+- [`docs/CASE_STUDY_KVASIR.md`](docs/CASE_STUDY_KVASIR.md)：真实数据案例、失效分析与结论边界。
+- [`docs/STYLE.md`](docs/STYLE.md)：报告视觉规范；[`docs/RELEASING.md`](docs/RELEASING.md)：版本发布与 PyPI 可信发布配置。
 
 ## 路线图
 
-已完成与仍待评估的想法记录在 [`docs/BACKLOG.md`](docs/BACKLOG.md)；没有具体需求不进入版本。v0.2.0 的变化见 [`CHANGELOG.md`](CHANGELOG.md)。
+各版本变化记录在 [`CHANGELOG.md`](CHANGELOG.md)；尚未排期的方向列在 [`docs/BACKLOG.md`](docs/BACKLOG.md)。
 
 ## 许可证
 
