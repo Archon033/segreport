@@ -4,7 +4,7 @@
 
 很多评测脚本只给出一个平均 Dice。`segreport` 面向训练之后的环节：显式处理边界情况（空真值、空预测、ignore 标签、配对缺失），用案例级 bootstrap 量化不确定性，并把需要优先排查的错误案例做成可离线打开的画廊，方便贴在 PR 或论文附录里。
 
-> 状态：v0.2.2（pre-1.0）。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
+> 状态：v0.2.2（pre-1.0），已发布到 PyPI。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
 
 ![论文风格的中文 2D 评测报告](docs/screenshots/report_2d.png)
 
@@ -27,6 +27,12 @@
 ## 安装
 
 需要 Python 3.10 及以上。
+
+```bash
+pip install segreport
+```
+
+默认从 PyPI 安装已发布的 0.2.2，包含 `segreport` 命令。如需基于源码开发：
 
 ```bash
 git clone https://github.com/Archon033/segreport.git

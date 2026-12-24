@@ -4,9 +4,10 @@
 
 ## 当前状态
 
-- v0.2.2 已发布在 GitHub Releases；**没有上传到 PyPI 或 TestPyPI**。
-- `.github/workflows/publish.yml` 已准备好，但真实上传取决于下面的账号配置，尚未实际执行。
-- 包名 `segreport` 在编写本文时查询 PyPI 与 TestPyPI 均为未发布（HTTP 404）。名称在首次成功上传时才被占用。
+- v0.2.2 已发布在 GitHub Releases、正式 PyPI 与 TestPyPI；这是本包首次上传到包索引，0.2.1 及更早版本只发布在 GitHub Releases。
+- `.github/workflows/publish.yml` 已通过手动触发实际执行：先 `target=testpypi` 成功，再 `target=pypi` 成功。两个索引登记的版本均为 0.2.2，包名为 `segreport`。
+- PyPI 记录的文件与摘要：`segreport-0.2.2-py3-none-any.whl` 50,895 字节（SHA-256 `1063162701188c4c9d5e2f622e58a34839b17cc283fdeeee314d3c02e6d01cd1`）、`segreport-0.2.2.tar.gz` 1,527,410 字节（SHA-256 `631844bd12c8647b29f8503fb63d660bdff227faf65e4b39a506454fdebe6bb6`）。两个索引各自构建，文件因构建时间不同字节不同，属正常现象。
+- 已从正式 PyPI 安装到隔离目录并运行 `python -m segreport demo` 验证通过；两个索引上的已发布文件不可覆盖。
 - 发布策略：核心 CLI、配置字段以及 CSV/JSON 契约作为首个 0.x PyPI 版本的基线；包在 1.0 前仍可能演进，不兼容改动要提升版本并写入 CHANGELOG。DICOM 输入、DOCX/PDF 原生导出与 GUI 都不是首发的前置条件，前两者是待具体需求触发的候选，GUI 是非目标。
 
 ## 发布前在仓库内完成
@@ -41,7 +42,7 @@
    | Environment name | `pypi` |
 
 4. 若计划使用 TestPyPI，在 <https://test.pypi.org> 用同一账号添加一个对应的 pending publisher，Environment name 填 `testpypi`。TestPyPI 是独立索引，需要单独配置。
-5. 在 GitHub 仓库 Settings → Environments 创建名为 `pypi` 与 `testpypi` 的环境；建议为 `pypi` 添加必需的审核者（required reviewers），这样即使误触发工作流，发布前也需要人工批准。
+5. 在 GitHub 仓库 Settings → Environments 创建名为 `pypi` 与 `testpypi` 的环境；环境名必须与上面的 Environment name 一致。Required reviewers 是可选的部署审批：若要启用，勾选后还必须在下方搜索并添加至少一名有仓库写权限的具体审核者，再保存，否则规则不会保存。当前仓库的这两个环境都未设置保护规则，不影响可信发布。
 
 工作流文件、环境名或仓库归属任何一项改变后，都要同步更新 PyPI 端配置，否则 OIDC 交换会失败。如果 `segreport` 已被他人注册，需要改用其它发行名并同步修改 `pyproject.toml`、导入名相关文档与 PyPI 配置；这是单独的命名变更，不能靠改工作流解决。
 
@@ -57,11 +58,14 @@
    ```
 
 4. 确认包内容、版本和安装后的报告正常，再手动运行一次并选择 `pypi`。
-5. 正式发布后，更新 README 的状态行与安装说明，补充 `pip install segreport`；在此之前 README 只提供源码安装。
+5. 正式发布后，更新 README 的状态行、安装说明与本文的当前状态；下一次发布会读取新的仓库状态。
+
+说明：PyPI 项目页的说明来自上传时冻结的发行元数据。README 在发布后更新的内容（例如补充 `pip install segreport`）要等下一个版本上传才会显示在 PyPI 页面；已发布版本的安装不受影响。
 
 ## 故障排查
 
 - `trusted publishing exchange failure` 或身份被拒绝：检查 PyPI 端的 owner、repository、workflow 文件名、environment 名是否与工作流完全一致，以及运行的工作流是否位于默认分支。
+- `invalid-publisher`（valid token, but no corresponding publisher）：OIDC 身份已发出，但目标索引上没有与这些 claims 匹配的可信发布者。常见原因是正式 PyPI 与 TestPyPI 只配了一边、生产端留空或填错了 Environment name。首次发布正式版时曾因此失败；把 pypi.org 生产端配置改为 repository `Archon033/segreport`、workflow `publish.yml`、environment `pypi` 后重试即成功。GitHub 报错注解会列出实际 claims，可直接逐项对照。
 - `File already exists`：该版本已上传，不能覆盖；提升版本号后重新发布。
 - 构建产物缺少模板：确认 `pyproject.toml` 的 package-data 包含 `report/templates/*.j2` 与 `*.css`，并检查 `MANIFEST.in` 是否收录随 sdist 发布的文件。
 - 发布过程不使用长期 token：工作流不读取 PyPI 密码或 API token；如果账号里曾生成过此类 token，可在 PyPI 账号设置中撤销。

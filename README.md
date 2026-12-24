@@ -6,7 +6,7 @@ Most evaluation scripts stop at a mean Dice. `segreport` is a small CLI for the 
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
-> Status: v0.2.2 (pre-1.0). Demo data is synthetic (predictions are controlled perturbations of the ground truth), not model output.
+> Status: v0.2.2 (pre-1.0), published on PyPI. Demo data is synthetic (predictions are controlled perturbations of the ground truth), not model output.
 
 ![2D evaluation report in the paper-style layout](docs/screenshots/report_2d_en.png)
 
@@ -29,6 +29,12 @@ Most evaluation scripts stop at a mean Dice. `segreport` is a small CLI for the 
 ## Install
 
 Requires Python 3.10+.
+
+```bash
+pip install segreport
+```
+
+This installs the published 0.2.2 release from PyPI, including the `segreport` command. To work from a source checkout instead:
 
 ```bash
 git clone https://github.com/Archon033/segreport.git
