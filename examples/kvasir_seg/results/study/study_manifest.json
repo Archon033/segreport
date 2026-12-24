@@ -1,0 +1,827 @@
+{
+  "schema": "segreport-kvasir-study-v1",
+  "generated_at_utc": "2026-12-24T07:18:38+00:00",
+  "segreport_version": "0.2.2",
+  "protocol": {
+    "dataset": "Kvasir-SEG (1000 cases, no official split used here)",
+    "split_seed": 0,
+    "train_seeds_factorial": [
+      0,
+      1,
+      2
+    ],
+    "train_seed_cv": 0,
+    "factorial": {
+      "design": "2x2x2 full factorial x 3 training seeds = 24 runs",
+      "config_bits": [
+        "dice",
+        "epochs",
+        "augment"
+      ],
+      "dice_0": "BCEWithLogitsLoss only",
+      "dice_1": "BCEWithLogitsLoss + 1.0 * soft Dice loss",
+      "epochs_0": 15,
+      "epochs_1": 25,
+      "augment_0": "off",
+      "augment_1": "original flip/rot90 augmentation",
+      "configs": [
+        {
+          "config_id": "000",
+          "label": "A",
+          "dice_weight": 0.0,
+          "epochs": 15,
+          "augment": false
+        },
+        {
+          "config_id": "001",
+          "label": null,
+          "dice_weight": 0.0,
+          "epochs": 15,
+          "augment": true
+        },
+        {
+          "config_id": "010",
+          "label": null,
+          "dice_weight": 0.0,
+          "epochs": 25,
+          "augment": false
+        },
+        {
+          "config_id": "011",
+          "label": null,
+          "dice_weight": 0.0,
+          "epochs": 25,
+          "augment": true
+        },
+        {
+          "config_id": "100",
+          "label": null,
+          "dice_weight": 1.0,
+          "epochs": 15,
+          "augment": false
+        },
+        {
+          "config_id": "101",
+          "label": null,
+          "dice_weight": 1.0,
+          "epochs": 15,
+          "augment": true
+        },
+        {
+          "config_id": "110",
+          "label": null,
+          "dice_weight": 1.0,
+          "epochs": 25,
+          "augment": false
+        },
+        {
+          "config_id": "111",
+          "label": "B",
+          "dice_weight": 1.0,
+          "epochs": 25,
+          "augment": true
+        }
+      ]
+    },
+    "cv": {
+      "design": "5 folds x {A=000, B=111} at training seed 0 = 10 runs",
+      "folds": 5,
+      "fold_size": 200,
+      "partition": "numpy.random.default_rng(split_seed).permutation(1000); chunks of 200; fold 0 == original test set; each fold trains on the other 800 cases",
+      "oof": "pool the five held-out folds (1000 cases, each predicted once by the model that did not train on it) for A and B"
+    },
+    "model": "small U-Net, 3 downsampling stages, base channels 16, 482737 parameters (unchanged)",
+    "training": {
+      "input_size": 256,
+      "batch_size": 8,
+      "optimizer": "Adam",
+      "lr": 0.001,
+      "scheduler": null,
+      "early_stopping": null,
+      "epoch_selection": "final epoch only; held-out cases never used for model selection"
+    },
+    "prediction": {
+      "threshold": 0.5,
+      "batch_size": 16,
+      "output": "256x256 0/1 PNG",
+      "postprocessing": null
+    },
+    "evaluation": {
+      "tool": "segreport report / compare via subprocess (installed editable console script)",
+      "labels": [
+        1
+      ],
+      "spacing": "not passed; assumed 1x1 px, HD95/ASD in 256x256 grid pixels",
+      "bootstrap_resamples": 1000,
+      "bootstrap_seed": 0,
+      "report_lang": "zh",
+      "top_k": 5,
+      "metrics": [
+        "dsc",
+        "iou",
+        "precision",
+        "recall",
+        "hd95",
+        "asd"
+      ],
+      "directions": {
+        "dsc": "higher_is_better",
+        "iou": "higher_is_better",
+        "precision": "higher_is_better",
+        "recall": "higher_is_better",
+        "hd95": "lower_is_better",
+        "asd": "lower_is_better"
+      }
+    },
+    "seeding": "train seed fixes torch/numpy/random init, DataLoader shuffle and augmentation randomness; split seed only fixes the case partition; torch.backends.cudnn.deterministic=True, benchmark=False",
+    "confounding_removed": "the full factorial separates loss, epoch budget and augmentation; the original B-A contrast remains the all-factors-off vs all-factors-on corner comparison"
+  },
+  "counts": {
+    "total_runs": 34,
+    "factorial_runs": 24,
+    "cv_runs": 10
+  },
+  "environment_observed": {
+    "gpu": [
+      "NVIDIA GeForce RTX 4070"
+    ],
+    "torch": [
+      "2.11.0+cu128"
+    ],
+    "torch_cuda": [
+      "12.8"
+    ],
+    "python_aggregate": "3.12.14",
+    "platform_aggregate": "Windows-11-10.0.26300-SP0"
+  },
+  "timings": {
+    "sum_elapsed_train_sec": 4246.86,
+    "sum_elapsed_predict_sec": 64.14,
+    "min_max_elapsed_train_sec": [
+      58.58,
+      171.88
+    ]
+  },
+  "execution_sessions": [
+    {
+      "started_at_utc": "2026-12-24T06:35:17+00:00",
+      "requested_workers": 2,
+      "python": "3.12.14",
+      "completed_before_this_session": 0,
+      "pending_run_ids": [
+        "fac-t0-cfg000",
+        "fac-t0-cfg001",
+        "fac-t0-cfg010",
+        "fac-t0-cfg011",
+        "fac-t0-cfg100",
+        "fac-t0-cfg101",
+        "fac-t0-cfg110",
+        "fac-t0-cfg111",
+        "fac-t1-cfg000",
+        "fac-t1-cfg001",
+        "fac-t1-cfg010",
+        "fac-t1-cfg011",
+        "fac-t1-cfg100",
+        "fac-t1-cfg101",
+        "fac-t1-cfg110",
+        "fac-t1-cfg111",
+        "fac-t2-cfg000",
+        "fac-t2-cfg001",
+        "fac-t2-cfg010",
+        "fac-t2-cfg011",
+        "fac-t2-cfg100",
+        "fac-t2-cfg101",
+        "fac-t2-cfg110",
+        "fac-t2-cfg111",
+        "cv-f0-a",
+        "cv-f0-b",
+        "cv-f1-a",
+        "cv-f1-b",
+        "cv-f2-a",
+        "cv-f2-b",
+        "cv-f3-a",
+        "cv-f3-b",
+        "cv-f4-a",
+        "cv-f4-b"
+      ],
+      "completed": [
+        {
+          "run_id": "fac-t0-cfg000",
+          "returncode": 0,
+          "wall_sec": 124.72
+        },
+        {
+          "run_id": "fac-t0-cfg111",
+          "returncode": 0,
+          "wall_sec": 193.3
+        },
+        {
+          "run_id": "cv-f0-b",
+          "returncode": 0,
+          "wall_sec": 172.64
+        },
+        {
+          "run_id": "cv-f1-b",
+          "returncode": 0,
+          "wall_sec": 175.44
+        },
+        {
+          "run_id": "cv-f2-b",
+          "returncode": 0,
+          "wall_sec": 174.2
+        },
+        {
+          "run_id": "cv-f3-b",
+          "returncode": 0,
+          "wall_sec": 175.93
+        },
+        {
+          "run_id": "cv-f4-b",
+          "returncode": 0,
+          "wall_sec": 195.02
+        },
+        {
+          "run_id": "fac-t0-cfg010",
+          "returncode": 0,
+          "wall_sec": 170.93
+        },
+        {
+          "run_id": "fac-t0-cfg011",
+          "returncode": 0,
+          "wall_sec": 193.99
+        },
+        {
+          "run_id": "fac-t0-cfg110",
+          "returncode": 0,
+          "wall_sec": 171.58
+        },
+        {
+          "run_id": "fac-t1-cfg010",
+          "returncode": 0,
+          "wall_sec": 161.54
+        },
+        {
+          "run_id": "fac-t1-cfg011",
+          "returncode": 0,
+          "wall_sec": 184.67
+        },
+        {
+          "run_id": "fac-t1-cfg110",
+          "returncode": 0,
+          "wall_sec": 163.03
+        },
+        {
+          "run_id": "fac-t1-cfg111",
+          "returncode": 0,
+          "wall_sec": 187.75
+        },
+        {
+          "run_id": "fac-t2-cfg010",
+          "returncode": 0,
+          "wall_sec": 160.45
+        },
+        {
+          "run_id": "fac-t2-cfg011",
+          "returncode": 0,
+          "wall_sec": 183.97
+        },
+        {
+          "run_id": "fac-t2-cfg110",
+          "returncode": 0,
+          "wall_sec": 163.26
+        },
+        {
+          "run_id": "cv-f0-a",
+          "returncode": 0,
+          "wall_sec": 112.09
+        },
+        {
+          "run_id": "fac-t2-cfg111",
+          "returncode": 0,
+          "wall_sec": 182.21
+        },
+        {
+          "run_id": "cv-f1-a",
+          "returncode": 0,
+          "wall_sec": 114.27
+        },
+        {
+          "run_id": "cv-f2-a",
+          "returncode": 0,
+          "wall_sec": 114.55
+        },
+        {
+          "run_id": "cv-f3-a",
+          "returncode": 0,
+          "wall_sec": 121.14
+        },
+        {
+          "run_id": "cv-f4-a",
+          "returncode": 0,
+          "wall_sec": 120.2
+        },
+        {
+          "run_id": "fac-t0-cfg100",
+          "returncode": 0,
+          "wall_sec": 114.71
+        },
+        {
+          "run_id": "fac-t0-cfg001",
+          "returncode": 0,
+          "wall_sec": 119.52
+        },
+        {
+          "run_id": "fac-t1-cfg000",
+          "returncode": 0,
+          "wall_sec": 111.33
+        },
+        {
+          "run_id": "fac-t0-cfg101",
+          "returncode": 0,
+          "wall_sec": 120.59
+        },
+        {
+          "run_id": "fac-t1-cfg001",
+          "returncode": 0,
+          "wall_sec": 118.05
+        },
+        {
+          "run_id": "fac-t1-cfg100",
+          "returncode": 0,
+          "wall_sec": 112.59
+        },
+        {
+          "run_id": "fac-t2-cfg000",
+          "returncode": 0,
+          "wall_sec": 111.52
+        },
+        {
+          "run_id": "fac-t1-cfg101",
+          "returncode": 0,
+          "wall_sec": 121.51
+        },
+        {
+          "run_id": "fac-t2-cfg001",
+          "returncode": 0,
+          "wall_sec": 121.27
+        },
+        {
+          "run_id": "fac-t2-cfg100",
+          "returncode": 0,
+          "wall_sec": 116.09
+        },
+        {
+          "run_id": "fac-t2-cfg101",
+          "returncode": 0,
+          "wall_sec": 75.0
+        }
+      ],
+      "finished_at_utc": "2026-12-24T07:17:14+00:00",
+      "failed_run_ids": []
+    }
+  ],
+  "runs": [
+    {
+      "run_id": "fac-t0-cfg000",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 0,
+      "config_id": "000",
+      "ab_label": "A",
+      "elapsed_train_sec": 93.18,
+      "elapsed_predict_sec": 1.87,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 3
+    },
+    {
+      "run_id": "fac-t0-cfg001",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 0,
+      "config_id": "001",
+      "ab_label": null,
+      "elapsed_train_sec": 102.18,
+      "elapsed_predict_sec": 1.67,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 3
+    },
+    {
+      "run_id": "fac-t0-cfg010",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 0,
+      "config_id": "010",
+      "ab_label": null,
+      "elapsed_train_sec": 149.33,
+      "elapsed_predict_sec": 2.13,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 2
+    },
+    {
+      "run_id": "fac-t0-cfg011",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 0,
+      "config_id": "011",
+      "ab_label": null,
+      "elapsed_train_sec": 171.88,
+      "elapsed_predict_sec": 1.96,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 5
+    },
+    {
+      "run_id": "fac-t0-cfg100",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 0,
+      "config_id": "100",
+      "ab_label": null,
+      "elapsed_train_sec": 96.3,
+      "elapsed_predict_sec": 1.85,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 0
+    },
+    {
+      "run_id": "fac-t0-cfg101",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 0,
+      "config_id": "101",
+      "ab_label": null,
+      "elapsed_train_sec": 103.29,
+      "elapsed_predict_sec": 1.56,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 1
+    },
+    {
+      "run_id": "fac-t0-cfg110",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 0,
+      "config_id": "110",
+      "ab_label": null,
+      "elapsed_train_sec": 149.15,
+      "elapsed_predict_sec": 2.0,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 2
+    },
+    {
+      "run_id": "fac-t0-cfg111",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 0,
+      "config_id": "111",
+      "ab_label": "B",
+      "elapsed_train_sec": 162.56,
+      "elapsed_predict_sec": 1.96,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 2
+    },
+    {
+      "run_id": "fac-t1-cfg000",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 1,
+      "config_id": "000",
+      "ab_label": "A",
+      "elapsed_train_sec": 92.16,
+      "elapsed_predict_sec": 2.02,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 4
+    },
+    {
+      "run_id": "fac-t1-cfg001",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 1,
+      "config_id": "001",
+      "ab_label": null,
+      "elapsed_train_sec": 98.74,
+      "elapsed_predict_sec": 2.04,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 2
+    },
+    {
+      "run_id": "fac-t1-cfg010",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 1,
+      "config_id": "010",
+      "ab_label": null,
+      "elapsed_train_sec": 140.88,
+      "elapsed_predict_sec": 1.97,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 2
+    },
+    {
+      "run_id": "fac-t1-cfg011",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 1,
+      "config_id": "011",
+      "ab_label": null,
+      "elapsed_train_sec": 163.93,
+      "elapsed_predict_sec": 1.95,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 3
+    },
+    {
+      "run_id": "fac-t1-cfg100",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 1,
+      "config_id": "100",
+      "ab_label": null,
+      "elapsed_train_sec": 94.0,
+      "elapsed_predict_sec": 1.61,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 2
+    },
+    {
+      "run_id": "fac-t1-cfg101",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 1,
+      "config_id": "101",
+      "ab_label": null,
+      "elapsed_train_sec": 103.17,
+      "elapsed_predict_sec": 1.57,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 3
+    },
+    {
+      "run_id": "fac-t1-cfg110",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 1,
+      "config_id": "110",
+      "ab_label": null,
+      "elapsed_train_sec": 142.3,
+      "elapsed_predict_sec": 1.92,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 2
+    },
+    {
+      "run_id": "fac-t1-cfg111",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 1,
+      "config_id": "111",
+      "ab_label": "B",
+      "elapsed_train_sec": 166.83,
+      "elapsed_predict_sec": 2.02,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 0
+    },
+    {
+      "run_id": "fac-t2-cfg000",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 2,
+      "config_id": "000",
+      "ab_label": "A",
+      "elapsed_train_sec": 91.83,
+      "elapsed_predict_sec": 1.94,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 20
+    },
+    {
+      "run_id": "fac-t2-cfg001",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 2,
+      "config_id": "001",
+      "ab_label": null,
+      "elapsed_train_sec": 101.05,
+      "elapsed_predict_sec": 1.96,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 26
+    },
+    {
+      "run_id": "fac-t2-cfg010",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 2,
+      "config_id": "010",
+      "ab_label": null,
+      "elapsed_train_sec": 139.69,
+      "elapsed_predict_sec": 1.99,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 1
+    },
+    {
+      "run_id": "fac-t2-cfg011",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 2,
+      "config_id": "011",
+      "ab_label": null,
+      "elapsed_train_sec": 163.29,
+      "elapsed_predict_sec": 1.99,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 1
+    },
+    {
+      "run_id": "fac-t2-cfg100",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 2,
+      "config_id": "100",
+      "ab_label": null,
+      "elapsed_train_sec": 96.12,
+      "elapsed_predict_sec": 1.61,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 0
+    },
+    {
+      "run_id": "fac-t2-cfg101",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 2,
+      "config_id": "101",
+      "ab_label": null,
+      "elapsed_train_sec": 58.58,
+      "elapsed_predict_sec": 1.52,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 2
+    },
+    {
+      "run_id": "fac-t2-cfg110",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 2,
+      "config_id": "110",
+      "ab_label": null,
+      "elapsed_train_sec": 142.98,
+      "elapsed_predict_sec": 1.92,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 3
+    },
+    {
+      "run_id": "fac-t2-cfg111",
+      "part": "factorial",
+      "split_kind": "fixed_800_200",
+      "fold": null,
+      "train_seed": 2,
+      "config_id": "111",
+      "ab_label": "B",
+      "elapsed_train_sec": 163.37,
+      "elapsed_predict_sec": 1.55,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 1
+    },
+    {
+      "run_id": "cv-f0-a",
+      "part": "cv",
+      "split_kind": "cv5",
+      "fold": 0,
+      "train_seed": 0,
+      "config_id": "000",
+      "ab_label": "A",
+      "elapsed_train_sec": 92.01,
+      "elapsed_predict_sec": 1.91,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 3
+    },
+    {
+      "run_id": "cv-f0-b",
+      "part": "cv",
+      "split_kind": "cv5",
+      "fold": 0,
+      "train_seed": 0,
+      "config_id": "111",
+      "ab_label": "B",
+      "elapsed_train_sec": 152.11,
+      "elapsed_predict_sec": 1.97,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 2
+    },
+    {
+      "run_id": "cv-f1-a",
+      "part": "cv",
+      "split_kind": "cv5",
+      "fold": 1,
+      "train_seed": 0,
+      "config_id": "000",
+      "ab_label": "A",
+      "elapsed_train_sec": 94.78,
+      "elapsed_predict_sec": 2.25,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 4
+    },
+    {
+      "run_id": "cv-f1-b",
+      "part": "cv",
+      "split_kind": "cv5",
+      "fold": 1,
+      "train_seed": 0,
+      "config_id": "111",
+      "ab_label": "B",
+      "elapsed_train_sec": 152.15,
+      "elapsed_predict_sec": 1.91,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 1
+    },
+    {
+      "run_id": "cv-f2-a",
+      "part": "cv",
+      "split_kind": "cv5",
+      "fold": 2,
+      "train_seed": 0,
+      "config_id": "000",
+      "ab_label": "A",
+      "elapsed_train_sec": 95.88,
+      "elapsed_predict_sec": 1.57,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 11
+    },
+    {
+      "run_id": "cv-f2-b",
+      "part": "cv",
+      "split_kind": "cv5",
+      "fold": 2,
+      "train_seed": 0,
+      "config_id": "111",
+      "ab_label": "B",
+      "elapsed_train_sec": 150.64,
+      "elapsed_predict_sec": 1.99,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 0
+    },
+    {
+      "run_id": "cv-f3-a",
+      "part": "cv",
+      "split_kind": "cv5",
+      "fold": 3,
+      "train_seed": 0,
+      "config_id": "000",
+      "ab_label": "A",
+      "elapsed_train_sec": 100.23,
+      "elapsed_predict_sec": 2.01,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 1
+    },
+    {
+      "run_id": "cv-f3-b",
+      "part": "cv",
+      "split_kind": "cv5",
+      "fold": 3,
+      "train_seed": 0,
+      "config_id": "111",
+      "ab_label": "B",
+      "elapsed_train_sec": 151.55,
+      "elapsed_predict_sec": 2.06,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 0
+    },
+    {
+      "run_id": "cv-f4-a",
+      "part": "cv",
+      "split_kind": "cv5",
+      "fold": 4,
+      "train_seed": 0,
+      "config_id": "000",
+      "ab_label": "A",
+      "elapsed_train_sec": 100.78,
+      "elapsed_predict_sec": 1.62,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 4
+    },
+    {
+      "run_id": "cv-f4-b",
+      "part": "cv",
+      "split_kind": "cv5",
+      "fold": 4,
+      "train_seed": 0,
+      "config_id": "111",
+      "ab_label": "B",
+      "elapsed_train_sec": 169.94,
+      "elapsed_predict_sec": 2.27,
+      "gpu_peak_allocated_bytes": 732017152,
+      "empty_predictions": 0
+    }
+  ]
+}

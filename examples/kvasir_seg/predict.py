@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -17,6 +18,126 @@ import torch
 from PIL import Image
 
 from train import DEFAULT_DATA, HERE, UNet
+
+
+def predict_run(
+    *,
+    checkpoint: Path,
+    out: Path,
+    test_ids: list[str],
+    data: Path = DEFAULT_DATA,
+    gt_out: Path | None = None,
+    images_out: Path | None = None,
+    threshold: float = 0.5,
+    batch_size: int = 16,
+    device: str = "auto",
+    log_path: Path | None = None,
+    split_json: Path | str | None = None,
+    split_seed: int | None = None,
+    extra_log: dict | None = None,
+    verbose: bool = True,
+) -> dict:
+    """Run a checkpoint on ``test_ids`` and write 0/1 PNG masks plus a JSON log.
+
+    This is the original prediction loop extracted from :func:`main`; the CLI
+    defaults, filenames, threshold and log fields are unchanged. ``study.py``
+    passes the held-out ids of each factorial/CV run directly. The log is
+    written last (atomically), so its presence marks a complete prediction.
+    """
+    checkpoint = Path(checkpoint)
+    out = Path(out)
+    data = Path(data)
+    test_ids = list(test_ids)
+    if not checkpoint.is_file():
+        raise FileNotFoundError(f"checkpoint not found: {checkpoint}")
+    device_name = ("cuda" if torch.cuda.is_available() else "cpu") if device == "auto" else device
+    if device_name == "cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA was requested but is not available")
+    resolved = torch.device(device_name)
+
+    ckpt = torch.load(checkpoint, map_location=resolved, weights_only=True)
+    size = int(ckpt["size"])
+    model = UNet(base=int(ckpt.get("base_channels", 16))).to(resolved)
+    model.load_state_dict(ckpt["state_dict"])
+    model.eval()
+
+    out.mkdir(parents=True, exist_ok=True)
+    if gt_out is not None:
+        gt_out = Path(gt_out)
+        gt_out.mkdir(parents=True, exist_ok=True)
+    if images_out is not None:
+        images_out = Path(images_out)
+        images_out.mkdir(parents=True, exist_ok=True)
+    started = time.time()
+    positives: list[float] = []
+    gt_positives: list[float] = []
+    empty_predictions = 0
+
+    def load_image(stem: str) -> np.ndarray:
+        img = Image.open(data / "images" / f"{stem}.jpg").convert("RGB").resize((size, size), Image.Resampling.BILINEAR)
+        return np.asarray(img, dtype=np.float32) / 255.0
+
+    with torch.inference_mode():
+        for start in range(0, len(test_ids), batch_size):
+            batch_ids = test_ids[start:start + batch_size]
+            batch = np.stack([load_image(stem) for stem in batch_ids])
+            if images_out is not None:
+                for stem in batch_ids:
+                    frame = Image.open(data / "images" / f"{stem}.jpg").convert("RGB").resize((size, size), Image.Resampling.BILINEAR)
+                    frame.save(images_out / f"{stem}.png")
+            x = torch.from_numpy(batch).permute(0, 3, 1, 2).sub(0.5).div(0.5).to(resolved)
+            prob = torch.sigmoid(model(x)).float().cpu().numpy()[:, 0]
+            for stem, p in zip(batch_ids, prob):
+                mask = (p >= threshold).astype(np.uint8)
+                Image.fromarray(mask).save(out / f"{stem}.png")
+                frac = float(mask.mean())
+                positives.append(frac)
+                if not mask.any():
+                    empty_predictions += 1
+                if gt_out is not None:
+                    ref = Image.open(data / "masks" / f"{stem}.jpg").convert("L").resize((size, size), Image.Resampling.NEAREST)
+                    gt_mask = (np.asarray(ref) > 127).astype(np.uint8)
+                    Image.fromarray(gt_mask).save(gt_out / f"{stem}.png")
+                    gt_positives.append(float(gt_mask.mean()))
+    elapsed = time.time() - started
+    log = {
+        "checkpoint": str(checkpoint),
+        "mode": ckpt.get("mode"),
+        "split_json": str(split_json) if split_json is not None else None,
+        "split_seed": split_seed,
+        "n_images": len(test_ids),
+        "input_size": size,
+        "threshold": threshold,
+        "device": str(resolved),
+        "gpu": torch.cuda.get_device_name(0) if resolved.type == "cuda" else None,
+        "torch": torch.__version__,
+        "elapsed_sec": round(elapsed, 2),
+        "empty_predictions": empty_predictions,
+        "mean_predicted_foreground_fraction": float(np.mean(positives)) if positives else None,
+        "mean_gt_foreground_fraction": float(np.mean(gt_positives)) if gt_positives else None,
+        "gt_out": str(gt_out) if gt_out is not None else None,
+        "images_out": str(images_out) if images_out is not None else None,
+        "prediction_values": [0, 1],
+        "note": "Predicted masks are written at the training/evaluation size (256x256), not at original image resolution.",
+    }
+    if extra_log:
+        overlap = sorted(set(extra_log) & set(log))
+        if overlap:
+            raise ValueError(f"extra_log keys collide with prediction log fields: {overlap}")
+        log.update(extra_log)
+    if log_path is not None:
+        log_path = Path(log_path)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = log_path.with_name(log_path.name + ".tmp")
+        tmp.write_text(json.dumps(log, indent=2), encoding="utf-8")
+        os.replace(tmp, log_path)
+    if verbose:
+        print(f"predicted {len(test_ids)} masks -> {out} in {elapsed:.1f}s ({device_name}); empty predictions: {empty_predictions}", flush=True)
+        if gt_out is not None:
+            print(f"exported {len(test_ids)} binary reference masks -> {gt_out}")
+        if images_out is not None:
+            print(f"exported {len(test_ids)} resized RGB frames -> {images_out}")
+    return log
 
 
 def main() -> int:
@@ -37,84 +158,23 @@ def main() -> int:
         raise SystemExit(f"split file not found: {args.split_json}; run train.py first")
     split = json.loads(args.split_json.read_text(encoding="utf-8"))
     test_ids: list[str] = list(split["test_ids"])
-    if not args.checkpoint.is_file():
-        raise SystemExit(f"checkpoint not found: {args.checkpoint}")
-    device_name = ("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else args.device
-    if device_name == "cuda" and not torch.cuda.is_available():
-        raise SystemExit("CUDA was requested but is not available")
-    device = torch.device(device_name)
-
-    ckpt = torch.load(args.checkpoint, map_location=device, weights_only=True)
-    size = int(ckpt["size"])
-    model = UNet(base=int(ckpt.get("base_channels", 16))).to(device)
-    model.load_state_dict(ckpt["state_dict"])
-    model.eval()
-
-    args.out.mkdir(parents=True, exist_ok=True)
-    if args.gt_out is not None:
-        args.gt_out.mkdir(parents=True, exist_ok=True)
-    if args.images_out is not None:
-        args.images_out.mkdir(parents=True, exist_ok=True)
-    started = time.time()
-    positives: list[float] = []
-    gt_positives: list[float] = []
-    empty_predictions = 0
-
-    def load_image(stem: str) -> np.ndarray:
-        img = Image.open(args.data / "images" / f"{stem}.jpg").convert("RGB").resize((size, size), Image.Resampling.BILINEAR)
-        return np.asarray(img, dtype=np.float32) / 255.0
-
-    with torch.inference_mode():
-        for start in range(0, len(test_ids), args.batch_size):
-            batch_ids = test_ids[start:start + args.batch_size]
-            batch = np.stack([load_image(stem) for stem in batch_ids])
-            if args.images_out is not None:
-                for stem in batch_ids:
-                    frame = Image.open(args.data / "images" / f"{stem}.jpg").convert("RGB").resize((size, size), Image.Resampling.BILINEAR)
-                    frame.save(args.images_out / f"{stem}.png")
-            x = torch.from_numpy(batch).permute(0, 3, 1, 2).sub(0.5).div(0.5).to(device)
-            prob = torch.sigmoid(model(x)).float().cpu().numpy()[:, 0]
-            for stem, p in zip(batch_ids, prob):
-                mask = (p >= args.threshold).astype(np.uint8)
-                Image.fromarray(mask).save(args.out / f"{stem}.png")
-                frac = float(mask.mean())
-                positives.append(frac)
-                if not mask.any():
-                    empty_predictions += 1
-                if args.gt_out is not None:
-                    ref = Image.open(args.data / "masks" / f"{stem}.jpg").convert("L").resize((size, size), Image.Resampling.NEAREST)
-                    gt_mask = (np.asarray(ref) > 127).astype(np.uint8)
-                    Image.fromarray(gt_mask).save(args.gt_out / f"{stem}.png")
-                    gt_positives.append(float(gt_mask.mean()))
-    elapsed = time.time() - started
-    log = {
-        "checkpoint": str(args.checkpoint),
-        "mode": ckpt.get("mode"),
-        "split_json": str(args.split_json),
-        "split_seed": split.get("seed"),
-        "n_images": len(test_ids),
-        "input_size": size,
-        "threshold": args.threshold,
-        "device": str(device),
-        "gpu": torch.cuda.get_device_name(0) if device.type == "cuda" else None,
-        "torch": torch.__version__,
-        "elapsed_sec": round(elapsed, 2),
-        "empty_predictions": empty_predictions,
-        "mean_predicted_foreground_fraction": float(np.mean(positives)) if positives else None,
-        "mean_gt_foreground_fraction": float(np.mean(gt_positives)) if gt_positives else None,
-        "gt_out": str(args.gt_out) if args.gt_out is not None else None,
-        "images_out": str(args.images_out) if args.images_out is not None else None,
-        "prediction_values": [0, 1],
-        "note": "Predicted masks are written at the training/evaluation size (256x256), not at original image resolution.",
-    }
-    if args.log is not None:
-        args.log.parent.mkdir(parents=True, exist_ok=True)
-        args.log.write_text(json.dumps(log, indent=2), encoding="utf-8")
-    print(f"predicted {len(test_ids)} masks -> {args.out} in {elapsed:.1f}s ({device_name}); empty predictions: {empty_predictions}", flush=True)
-    if args.gt_out is not None:
-        print(f"exported {len(test_ids)} binary reference masks -> {args.gt_out}")
-    if args.images_out is not None:
-        print(f"exported {len(test_ids)} resized RGB frames -> {args.images_out}")
+    try:
+        predict_run(
+            checkpoint=args.checkpoint,
+            out=args.out,
+            test_ids=test_ids,
+            data=args.data,
+            gt_out=args.gt_out,
+            images_out=args.images_out,
+            threshold=args.threshold,
+            batch_size=args.batch_size,
+            device=args.device,
+            log_path=args.log,
+            split_json=args.split_json,
+            split_seed=split.get("seed"),
+        )
+    except (FileNotFoundError, RuntimeError) as exc:
+        raise SystemExit(str(exc)) from None
     return 0
 
 

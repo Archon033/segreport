@@ -1,0 +1,7 @@
+set,comparison,metric,direction,n_pairs,n_total,n_only_a,n_only_b,n_both_undefined,mean_a,mean_b,mean_delta,ci_low,ci_high,b_better,a_better,ties
+oof_pooled,B-A,dsc,higher_is_better,1000,1000,0,0,0,0.577685,0.707651,0.129966,0.115796,0.143641,754,241,5
+oof_pooled,B-A,iou,higher_is_better,1000,1000,0,0,0,0.455313,0.588418,0.133106,0.119493,0.146636,754,241,5
+oof_pooled,B-A,precision,higher_is_better,976,1000,1,21,2,0.730008,0.767125,0.037117,0.022659,0.051987,527,441,8
+oof_pooled,B-A,recall,higher_is_better,1000,1000,0,0,0,0.59027,0.75878,0.168509,0.152061,0.185068,766,222,12
+oof_pooled,B-A,hd95,lower_is_better,976,1000,1,21,2,59.586104,59.753411,0.167307,-2.243642,2.61444,508,468,0
+oof_pooled,B-A,asd,lower_is_better,976,1000,1,21,2,21.817675,19.798005,-2.01967,-3.10814,-1.041888,576,400,0
