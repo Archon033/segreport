@@ -14,7 +14,7 @@ Most evaluation scripts stop at a mean Dice. `segreport` is a small CLI for the 
 
 ## Features
 
-- **Inputs**: 2D single-channel PNG label maps and 3D NIfTI (`.nii` / `.nii.gz`) volumes, integer labels, paired by relative path without extension.
+- **Inputs**: 2D single-channel PNG label maps and 3D NIfTI (`.nii` / `.nii.gz`) volumes, integer labels, paired by relative path without extension. Optional DICOM SEG input (native uncompressed BINARY segmentation objects) is available through the `dicom` extra.
 - **Metrics** (per label, one-vs-rest): DSC, IoU, Precision, Recall, HD95, ASD.
 - **Explicit edge-case rules** for empty ground truth / empty prediction / ignore labels. Undefined values never enter aggregates, but they are counted and explained.
 - **Aggregates**: mean, sample SD (n >= 2), and a case-level bootstrap 95% CI with a fixed seed (default 1000 resamples).
@@ -24,7 +24,7 @@ Most evaluation scripts stop at a mean Dice. `segreport` is a small CLI for the 
 - **English / Chinese** report (`--lang en|zh`).
 - **CSV + JSON** outputs (`metrics.csv`, `summary.csv`, `metrics.json`) for further analysis.
 - **Deterministic synthetic demo**: `segreport demo` generates 2D and 3D cases, both single reports and a comparison report in a few seconds.
-- **Real public-data case study**: [`examples/kvasir_seg`](examples/kvasir_seg) trains two small U-Nets on Kvasir-SEG polyps and evaluates them with `report` and `compare`; measured results and failure analysis are in [`docs/CASE_STUDY_KVASIR.md`](docs/CASE_STUDY_KVASIR.md). Data, weights and predictions are not committed; the dataset is for research and education only.
+- **Real public-data case study**: [`examples/kvasir_seg`](examples/kvasir_seg) trains small U-Nets on Kvasir-SEG polyps and evaluates them with `report` and `compare`. Beyond the original single A/B observation, a 2×2×2 factorial study across three training seeds (24 runs) and a 5-fold cross-validation of A/B (10 runs) examine variability and attribution. Results, including the unstable Precision/HD95 effects and the negative main effect of the original augmentation in this setup, are in [`docs/CASE_STUDY_KVASIR.md`](docs/CASE_STUDY_KVASIR.md). Data, weights and predictions are not committed; the dataset is for research and education only.
 
 ## Install
 
@@ -34,7 +34,13 @@ Requires Python 3.10+.
 pip install segreport
 ```
 
-This installs the published 0.2.2 release from PyPI, including the `segreport` command. To work from a source checkout instead:
+This installs the published release from PyPI, including the `segreport` command. PNG and NIfTI inputs need nothing else. To read DICOM SEG masks, add the optional extra:
+
+```bash
+pip install "segreport[dicom]"
+```
+
+To work from a source checkout instead (the `dev` extra includes the optional readers and test tools):
 
 ```bash
 git clone https://github.com/Archon033/segreport.git
@@ -78,11 +84,12 @@ segreport report \\
 
 ### Input contract
 
-- **Pairing**: masks are matched by relative path without the extension. `gt/case_01.png` pairs with `pred/case_01.png`; `gt/sub/a.nii.gz` pairs with `pred/sub/a.nii.gz`. Files are found recursively. Missing or extra masks are an error, not silently skipped.
-- **One modality per run**: all masks are PNG or all are NIfTI; mixing is rejected.
+- **Pairing**: masks are matched by relative path without the extension. `gt/case_01.png` pairs with `pred/case_01.png`; `gt/sub/a.nii.gz` pairs with `pred/sub/a.nii.gz`; `gt/sub/a.dcm` pairs with `pred/sub/a.dcm`. Files are found recursively. Missing or extra masks are an error, not silently skipped.
+- **One modality per run**: all masks are PNG, all are NIfTI or all are DICOM SEG; mixing is rejected.
 - **PNG masks**: 2D single-channel integer images (modes `1`, `L`, `I`, `I;16`, `P`). RGB / RGBA files are rejected. Labels 0..65535 are supported; use NIfTI for larger label ids.
 - **NIfTI masks**: strictly 3D, integer dtype. Spacing is read from the header and must agree between GT and pred (relative tolerance 0.1%). Orientation/affine differences are reported as warnings; nothing is resampled.
-- **2D spacing**: `--spacing row,col` in millimetres. If omitted, 1x1 pixel is assumed and the report says so (distances are then in pixels). `--spacing` is rejected for NIfTI runs.
+- **DICOM SEG masks** (optional `dicom` extra, requires `pydicom`): `.dcm` files that are DICOM Segmentation Storage objects with segmentation type `BINARY`, modality `SEG` and native (uncompressed) pixel data. Fractional/probability maps, compressed or encapsulated pixels, RTSTRUCT and other SOP classes are rejected. A single frame is evaluated as 2D; multiple frames must form a complete, regularly spaced stack that is rebuilt into a volume along the slice normal. Each label is the integer `SegmentNumber`; segment text is not used for label mapping. Pixel spacing, direction and slice positions come from the DICOM geometry in millimetres; overlapping segments, missing frames or irregular spacing are errors. GT and pred (and A/B in compare) must have identical shape, spacing, orientation, origin and slice positions; there is no resampling or reorientation.
+- **2D spacing**: `--spacing row,col` in millimetres. If omitted, 1x1 pixel is assumed and the report says so (distances are then in pixels). `--spacing` is rejected for NIfTI and DICOM SEG runs.
 - **Images** (optional): only for 2D PNG runs; RGB or RGBA images with the same height x width as the masks, converted to RGB for the overlay background. Every case needs an image.
 - **Labels**: `--labels` selects foreground label ids (comma-separated). Without it, labels are auto-detected as the union of non-zero, non-ignored values in GT and predictions. Values outside `--labels` are an error, not silently ignored.
 - **`--ignore`**: labels removed (treated as background) before any metric is computed.
@@ -147,14 +154,19 @@ Definitions, direction of wins and tie handling are in [`docs/METRICS.md`](docs/
 
 ## Real public-data case study: Kvasir-SEG polyp segmentation
 
-[`examples/kvasir_seg`](examples/kvasir_seg) runs one real paired comparison on the public Kvasir-SEG dataset (1000 endoscopic images + 1000 masks): one fixed 800/200 case-level split (seed 0), one small **482,737-parameter** U-Net, two configurations:
+[`examples/kvasir_seg`](examples/kvasir_seg) evaluates real predictions on the public Kvasir-SEG dataset (1000 endoscopic images + 1000 masks) with one small **482,737-parameter** U-Net. The original single paired comparison used one fixed 800/200 case-level split (seed 0) and two configurations:
 
 - **A**: BCE, 15 epochs, no augmentation;
 - **B**: BCE + soft Dice, 25 epochs, horizontal/vertical flips and 90° rotations.
 
 ![Kvasir-SEG comparison report, first screen](docs/screenshots/kvasir_compare.png)
 
-Measured on the 200 test cases (Windows + RTX 4070, torch 2.11.0+cu128; endoscopy has no physical pixel spacing, so HD95/ASD are in pixels of the 256×256 evaluation grid):
+The v0.3.0 evidence study keeps the same model, optimizer, resolution and threshold and adds:
+
+- a full **2×2×2 factorial** on the original split: BCE vs BCE + 1.0×soft Dice, 15 vs 25 epochs, original flips/rot90 off vs on, each for training seeds 0, 1 and 2 (24 runs);
+- **5-fold cross-validation**: a deterministic partition into five disjoint 200-case test folds (fold 0 equals the original test set), train on the other 800 cases, with A and B at training seed 0 (10 runs).
+
+Original single observation measured on the 200 test cases (Windows + RTX 4070, torch 2.11.0+cu128; endoscopy has no physical pixel spacing, so HD95/ASD are in pixels of the 256×256 evaluation grid):
 
 | Metric | n_pairs | Mean A | Mean B | Δ = B − A | Paired 95% CI | B better / A better / tie |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -162,9 +174,11 @@ Measured on the 200 test cases (Windows + RTX 4070, torch 2.11.0+cu128; endoscop
 | HD95 (px, lower is better) | 196 | 58.1454 | 59.7378 | +1.5924 | [−4.4135, +7.3222] | 105 / 91 / 0 |
 | ASD (px, lower is better) | 196 | 23.1402 | 20.5715 | −2.5687 | [−5.3210, +0.0264] | 119 / 77 / 0 |
 
-B clearly improves the overlap metrics (the paired Δ 95% CIs for DSC, IoU, Recall and Precision all exclude 0), **but the boundary metrics do not improve in step**: mean HD95 is slightly higher and its CI crosses 0. B does have a lower HD95 in 105 of 196 pairs, yet a few large regressions pull the mean up. The real overlays show that B produced small red false-positive islands far from the lesions; in one case B's DSC improved from 0.0263 to 0.7442 while HD95 got worse from 39.00 px to 154.90 px. All six metrics, all 200 paired cases, per-case overlay analysis and limitations are in [`docs/CASE_STUDY_KVASIR.md`](docs/CASE_STUDY_KVASIR.md).
+B clearly improves the overlap metrics in that run (the paired Δ 95% CIs for DSC, IoU, Recall and Precision all exclude 0), **but the boundary metrics do not improve in step**: mean HD95 is slightly higher and its CI crosses 0. B does have a lower HD95 in 105 of 196 pairs, yet a few large regressions pull the mean up. The real overlays show that B produced small red false-positive islands far from the lesions; in one case B's DSC improved from 0.0263 to 0.7442 while HD95 got worse from 39.00 px to 154.90 px.
 
-> This is a small case study with one split and one training run. It is not a state-of-the-art result and not an ablation: B changes the loss, the number of epochs and the augmentation together. The dataset is for research and education only; commercial use needs written permission; cite Jha et al., MMM 2020. Data, weights and prediction PNGs are not committed; only the metrics tables, reports and overlays under `results/` are.
+The additional 34 runs show that the DSC gain is repeatable in direction but not in size: B−A ranges from +0.0743 to +0.2726 across the three seeds (mean +0.1598, sample SD 0.1019), and ΔDSC is positive in all five CV folds (+0.0639 to +0.2736; pooled out-of-fold +0.1300, CI [+0.1158, +0.1436]). In the factorial decomposition, longer training (epochs main effect on DSC +0.1035) and soft Dice (+0.0977) contribute positively in this setup, while the original augmentation has a **negative** main effect (−0.0489 on DSC, same direction in all three seeds). Precision and HD95 are not consistently improved. These are descriptive findings from three seeds, one small model and one dataset; configuration 110 (Dice, 25 epochs, no augmentation) was the observed best on the same test split, not an independently confirmed winner. All six metrics, seed-level and fold-level results, attribution, negative outcomes and limitations are in [`docs/CASE_STUDY_KVASIR.md`](docs/CASE_STUDY_KVASIR.md).
+
+> This is a small single-dataset study with a 482,737-parameter U-Net, not a state-of-the-art result or clinical evidence. Only three training seeds and a fixed selection-free final-epoch policy were studied; the test cases were reused to compare configurations, the reported intervals are descriptive (no p-values or multiple-comparison correction), and the original augmentation result is specific to this setup. The dataset is for research and education only; commercial use needs written permission; cite Jha et al., MMM 2020. Data, weights and raw prediction PNGs are not committed; only the metrics tables, reports, overlays and compact study aggregates under `results/` are.
 
 ## Metrics and rules
 
@@ -193,9 +207,10 @@ The layout is a single-column paper/technical report: warm paper background, ser
 
 ## Limitations
 
-- No resampling, registration, or orientation correction. Shape mismatch or spacing mismatch is an error; affine/orientation differences are warnings only.
+- No resampling, registration, or orientation correction. Shape mismatch or spacing mismatch is an error. NIfTI affine/orientation differences are warnings only; for DICOM SEG, spacing, direction, origin and slice-position differences are errors. A 3D DICOM stack must be a regular grid along the slice normal; tilted or sheared volumes are not modelled.
 - No model inference; predictions are evaluated exactly as provided.
 - 2D PNG spacing is a user input; without `--spacing` it is assumed to be 1x1 pixel and flagged.
+- DICOM support is a narrow reader for segmentation masks, not a general DICOM viewer, PACS client or converter. It has been verified on synthetic SEG objects; vendor-specific clinical variants were not tested.
 - HD95/ASD follow the surface convention above; other tools (e.g. DeepMind surface-distance or medpy) may differ, especially on one-voxel-thick structures.
 - 3D overlays show a single slice; the gallery is for triage, not a full 3D viewer.
 - The paired CI in compare mode only describes the evaluated pairs. If undefinedness differs between A and B (for example a candidate predicts empty masks more often), the paired mean covers only cases where both values exist; read it together with the undefined counts.

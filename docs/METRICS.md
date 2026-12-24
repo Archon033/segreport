@@ -26,7 +26,7 @@ Undefined reasons are recorded per case/label in CSV (`undefined_reasons`) and J
 - HD95 = 95th percentile of pooled distances (numpy linear interpolation).
 - ASD = mean of pooled distances.
 - Both empty: HD95 = ASD = 0. Either empty: undefined.
-- Units: mm when spacing is supplied/read from NIfTI; otherwise pixel/voxel units (2D default spacing 1×1 is marked assumed in the report).
+- Units: mm when spacing is supplied for PNG, read from NIfTI, or read from DICOM SEG geometry (both the row/column spacing and, for multi-frame stacks, the slice spacing along the normal); otherwise pixel/voxel units (2D PNG default spacing 1×1 is marked assumed in the report). DICOM SEG distances are therefore in mm even for a single frame.
 
 ## Aggregation and CI
 - Per-label statistics over cases with defined values: mean, sample standard deviation (n-1; omitted if n < 2).
@@ -41,11 +41,12 @@ Undefined reasons are recorded per case/label in CSV (`undefined_reasons`) and J
 - Win counts use a strict comparison with zero, no tolerance: Δ > 0 is a win for B on higher-is-better metrics and a loss on distance metrics; Δ < 0 the reverse; Δ == 0 is a tie. Tiny floating-point differences count as wins or losses, not ties.
 - Degradation gallery: per label, the top-k lowest ΔDSC and top-k highest ΔHD95 among pairs where both values are defined. Ties in Δ are ordered by case id. Cases with an undefined side do not enter the gallery ranking; they remain visible in the per-case table and undefined counts. When fewer than k cases actually got worse, the ranking still lists the lowest/highest deltas, which may be zero (tie) or an improvement; read the sign.
 - Overlays for A and B use the same GT (TP grey, FP red, FN blue). 2D uses the optional background image for both. 3D overlays pick the last-axis slice with the most errors for each side separately and label it (A and B can show different slices).
-- Validation: GT, A and B must share one modality (all PNG or all NIfTI) and exactly the same case ids; within every case GT/A/B shapes and spacings must agree under the same rules as report mode. --images is 2D-only. Auto labels are the union of non-zero, non-ignore labels in GT, A and B; a label outside --labels is an error naming the side(s).
+- Validation: GT, A and B must share one modality (all PNG, all NIfTI or all DICOM SEG) and exactly the same case ids; within every case GT/A/B shapes and spacings must agree under the same rules as report mode. DICOM SEG additionally requires matching orientation, origin and slice positions, and actual A/B prediction spacings are checked against each other as well as against GT. --images is 2D-only. Auto labels are the union of non-zero, non-ignore labels in GT, A and B; a label outside --labels is an error naming the side(s).
 - Outputs: compare.csv and compare.json summary fields n_pairs, n_total, mean_a, mean_b, mean_delta, ci_low, ci_high, b_better, a_better, ties, n_only_a, n_only_b, n_both_undefined. compare.json also stores every pair (a, b, delta for all six metrics) and the gallery selection.
 
 ## Known limitations
-- No resampling, registration or orientation correction. Shape mismatch and spacing mismatch (> 0.1% relative) are errors; affine/orientation differences are warnings.
+- No resampling, registration or orientation correction. Shape mismatch and spacing mismatch (outside rtol=1e-3, atol=1e-4 mm) are errors. NIfTI affine/orientation differences are warnings only; DICOM SEG geometry differences (spacing, direction, origin, slice positions) are errors.
+- DICOM SEG support is limited to native uncompressed BINARY segmentation objects on a regular grid (single frame or a complete stack along the slice normal). Fractional maps, compressed/encapsulated pixel data, RTSTRUCT and other SOP classes are rejected; frames are labelled by SegmentNumber and may not overlap. No DICOM viewer or clinical validation is implied.
 - HD95/ASD depend on the surface definition above; other tools may use a different boundary/percentile convention.
 - 3D overlays show the slice along the last axis with the most errors (not all slices).
 - No model inference: predictions are evaluated as provided.

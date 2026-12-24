@@ -26,7 +26,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "build>=1.0", "setuptools>=77", "wheel>=0.40"]
+dicom = ["pydicom>=2.4"]
+dev = ["pytest>=8.0", "build>=1.0", "setuptools>=77", "wheel>=0.40", "pydicom>=2.4"]
 
 [project.scripts]
 segreport = "segreport.cli:main"

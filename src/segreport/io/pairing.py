@@ -28,6 +28,8 @@ def _mask_kind(path: Path) -> str | None:
         return 'nifti'
     if name.endswith('.png'):
         return 'png'
+    if name.endswith('.dcm'):
+        return 'dicom'
     return None
 
 
@@ -67,10 +69,10 @@ def _scan_masks(root: Path) -> dict[str, tuple[str, Path]]:
             raise PairingError(f'duplicate case id {key!r} in {root}: {found[key][1].name} and {path.name}')
         found[key] = (kind, path)
     if not found:
-        raise PairingError(f'no .png / .nii / .nii.gz mask files found under {root}')
+        raise PairingError(f'no .png / .nii / .nii.gz / .dcm mask files found under {root} (PNG, NIfTI or DICOM SEG)')
     kinds = sorted({k for k, _ in found.values()})
     if len(kinds) > 1:
-        raise PairingError(f'mixed mask types in {root}: {kinds}; use PNG or NIfTI, not both')
+        raise PairingError(f'mixed mask types in {root}: {kinds}; use PNG, NIfTI or DICOM masks, not a mix of formats')
     return found
 
 

@@ -64,11 +64,12 @@ STRINGS: dict[str, dict] = {
             'Aggregates use defined values only; 95% CIs come from case-level bootstrap ({bootstrap} resamples, seed {seed}) when at least two defined cases exist.',
         ],
         'limitations': [
-            'No resampling, registration or orientation correction. Shape mismatch and spacing mismatch (relative > 0.1%) are errors; affine/orientation differences are warnings.',
+            'No resampling, registration or orientation correction. Shape mismatch and spacing mismatch (relative > 0.1%) are errors; for NIfTI affine/orientation differences are warnings, whereas DICOM SEG orientation, origin and slice positions must agree within tolerance or evaluation fails.',
             'No model inference: predictions are evaluated exactly as provided.',
-            '2D spacing defaults to 1×1 pixel and is marked as assumed; HD95/ASD are then in pixel units.',
+            '2D PNG spacing defaults to 1×1 pixel and is marked as assumed; HD95/ASD are then in pixel units. 2D DICOM SEG spacing (row × column) comes from the SEG geometry in mm and is never assumed.',
             '3D overlays show only the slice along the last axis with the most errors.',
             'HD95/ASD depend on the surface definition above; other tools may use different conventions.',
+            'DICOM SEG input requires the optional pydicom dependency and accepts only native, uncompressed (non-encapsulated) DICOM Segmentation Storage objects with SegmentationType BINARY on a regular grid: a single slice (2D) or a complete, uniformly spaced multi-slice stack (3D) with every segment present on every slice. It is never resampled or reoriented; compressed/encapsulated, FRACTIONAL, sparse, non-uniform or overlapping SEGs are rejected.',
         ],
     },
     'zh': {
@@ -134,11 +135,12 @@ STRINGS: dict[str, dict] = {
             '聚合只使用有定义的值；有定义案例数至少为 2 时，给出案例级 bootstrap 的 95% CI（{bootstrap} 次重采样，随机种子 {seed}）。',
         ],
         'limitations': [
-            '不做重采样、配准或方向校正。形状不一致与间距不一致（相对偏差 > 0.1%）直接报错；仿射/方向差异仅记警告。',
+            '不做重采样、配准或方向校正。形状不一致与间距不一致（相对偏差 > 0.1%）直接报错；NIfTI 的仿射/方向差异仅记警告，DICOM SEG 的方向、原点与切片位置则必须在容差内一致，否则评测失败。',
             '不做模型推理：预测按原样评测。',
-            '2D 间距默认 1×1 像素并标记为假设；此时 HD95/ASD 单位为像素。',
+            '2D PNG 间距默认 1×1 像素并标记为假设；此时 HD95/ASD 单位为像素。2D DICOM SEG 的间距（行 × 列）由 SEG 几何信息给出，单位为 mm，从不做假设。',
             '3D 叠加图只显示最后一轴上错误最多的切片。',
             'HD95/ASD 依赖上述表面定义；其他工具可能采用不同口径。',
+            'DICOM SEG 输入依赖可选组件 pydicom，仅接受原生未压缩（非封装）的 DICOM Segmentation Storage 对象，且 SegmentationType 必须为 BINARY、几何必须是规则网格：单层（2D）或完整等距的多层（3D），每个 segment 都必须在每一层出现。不做重采样或方向校正；压缩/封装、FRACTIONAL、缺层、非等距或相互重叠的 SEG 都会被拒绝。',
         ],
     },
 }
@@ -187,7 +189,8 @@ COMPARE: dict[str, dict] = {
         'limitations': [
             'The CI is descriptive for the evaluated cases, not proof of generalisation. Cases are not necessarily a random sample of any deployment population, and with few pairs the interval is wide and unstable.',
             'If undefinedness differs systematically between A and B (for example B predicts empty masks more often), the paired mean describes only the cases where both values exist. Read it together with the undefined counts.',
-            'Alignment follows the report rules: no resampling, registration or orientation correction. Shape and spacing mismatches are errors; 2D spacing defaults to 1×1 pixel and is flagged as assumed.',
+            'Alignment follows the report rules: no resampling, registration or orientation correction. Shape and spacing mismatches are errors; 2D PNG spacing defaults to 1×1 pixel and is flagged as assumed.',
+            'DICOM SEG comparison requires the optional pydicom dependency and accepts only native, uncompressed (non-encapsulated) BINARY Segmentation Storage on a regular grid: a single slice (2D) or a complete, uniformly spaced multi-slice stack (3D). GT, A and B must share spacing, orientation, origin and slice positions within tolerance; no resampling is performed.',
             'No model inference: both prediction sets are evaluated exactly as provided.',
             'The gallery shows top-k per label and ranking, not every case; the paired per-case table covers all cases.',
         ],
@@ -235,7 +238,8 @@ COMPARE: dict[str, dict] = {
         'limitations': [
             '置信区间只描述被评测的这些案例，不是泛化性能的证明。案例未必是任何实际人群的随机样本，配对少时区间会很宽、不稳定。',
             '如果 A、B 的未定义情况存在系统性差异（例如 B 更常输出空掩码），配对均值只代表两边都有定义的那部分案例，需结合未定义计数一起解读。',
-            '对齐规则与单份报告一致：不做重采样、配准或方向校正；形状、间距不一致直接报错；2D 间距默认 1×1 像素并标记为假设。',
+            '对齐规则与单份报告一致：不做重采样、配准或方向校正；形状、间距不一致直接报错；2D PNG 间距默认 1×1 像素并标记为假设。',
+            'DICOM SEG 对比依赖可选组件 pydicom，仅支持原生未压缩（非封装）的 BINARY Segmentation Storage 规则网格：单层（2D）或完整等距的多层（3D）。GT、A、B 的间距、方向、原点与切片位置必须在容差内一致；不做重采样。',
             '不做模型推理：两组预测均按原样评测。',
             '画廊只展示每个标签每种排序的前 top-k，不是全部案例；全部案例见逐例配对表。',
         ],

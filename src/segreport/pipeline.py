@@ -78,6 +78,7 @@ def build_bundle(config: RunConfig, note: str | None = None) -> ReportBundle:
             raise DataValidationError('no foreground labels found in GT or predictions; pass --labels to declare labels explicitly')
 
     results: list[CaseLabelResult] = []
+    # PNG without --spacing assumes 1x1; NIfTI and DICOM spacing comes from the loaded files (first case).
     spacing: tuple[float, ...] = (1.0, 1.0) if kind == 'png' else (1.0, 1.0, 1.0)
     for idx, case in enumerate(case_paths):
         loaded = load_case(case, kind, config)

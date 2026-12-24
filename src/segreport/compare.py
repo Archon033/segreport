@@ -247,10 +247,19 @@ def build_compare_bundle(config: CompareConfig, note: str | None = None) -> Comp
             raise DataValidationError(
                 f'{case_id}: shapes differ: GT {la.gt.shape}, A {la.pred.shape}, B {lb.pred.shape}'
             )
-        if kind == 'nifti' and not np.allclose(la.spacing, lb.spacing, rtol=1e-3, atol=1e-4):
+        if kind in ('nifti', 'dicom') and not np.allclose(la.spacing, lb.spacing, rtol=1e-3, atol=1e-4):
             raise DataValidationError(
                 f'{case_id}: A spacing {tuple(la.spacing)} != B spacing {tuple(lb.spacing)}; resampling is not supported'
             )
+        if kind == 'dicom':
+            # load_case already ties each prediction to the GT spacing within tolerance; for DICOM
+            # also compare the actual A and B spacing so slightly different predictions cannot slip through.
+            a_spacing = la.pred_spacing if la.pred_spacing is not None else la.spacing
+            b_spacing = lb.pred_spacing if lb.pred_spacing is not None else lb.spacing
+            if not np.allclose(a_spacing, b_spacing, rtol=1e-3, atol=1e-4):
+                raise DataValidationError(
+                    f'{case_id}: A spacing {tuple(a_spacing)} != B spacing {tuple(b_spacing)}; resampling is not supported'
+                )
         if idx == 0:
             spacing = la.spacing
         warnings.extend(la.warnings)
