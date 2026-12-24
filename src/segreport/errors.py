@@ -9,3 +9,9 @@ class PairingError(SegreportError):
 
 class DataValidationError(SegreportError):
     pass
+
+
+class ExportError(SegreportError):
+    """A requested native DOCX/PDF export cannot be produced."""
+
+    pass

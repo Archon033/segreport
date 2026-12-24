@@ -10,6 +10,7 @@ from .errors import SegreportError
 from .pipeline import run_report
 from .compare import run_compare
 from .report.demo import make_demo
+from .report.export import parse_export_option
 
 
 def _parse_int_list(value: str | None, name: str) -> tuple[int, ...] | None:
@@ -56,6 +57,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument('--bootstrap', type=int, default=1000, help='Bootstrap resamples for 95%% CI (default 1000; 0 disables).')
     r.add_argument('--seed', type=int, default=0, help='Random seed for bootstrap (default 0).')
     r.add_argument('--lang', choices=['en', 'zh'], default='en', help='Report language (default en).')
+    r.add_argument('--export', default=None, metavar='FORMATS', help='Also write native DOCX/PDF files next to the HTML: comma-separated docx and/or pdf (for example --export docx,pdf). Requires the export extra; HTML/CSV/JSON are unchanged.')
+    r.add_argument('--pdf-font', type=Path, default=None, metavar='PATH', help='Optional TrueType font file for text in a PDF export (Chinese PDFs need a CJK-capable font; one is auto-detected when omitted). Only valid with PDF export.')
 
     c = sub.add_parser('compare', help='Paired comparison of a baseline (A) and a candidate (B) against the same GT.')
     c.add_argument('--gt', required=True, type=Path, help='Directory with ground-truth masks (.png, .nii/.nii.gz, or DICOM SEG .dcm).')
@@ -70,6 +73,8 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument('--bootstrap', type=int, default=1000, help='Bootstrap resamples for the 95%% CI of the paired delta (default 1000; 0 disables).')
     c.add_argument('--seed', type=int, default=0, help='Random seed for bootstrap (default 0).')
     c.add_argument('--lang', choices=['en', 'zh'], default='en', help='Report language (default en).')
+    c.add_argument('--export', default=None, metavar='FORMATS', help='Also write native compare.docx/compare.pdf next to the HTML: comma-separated docx and/or pdf. Requires the export extra; HTML/CSV/JSON are unchanged.')
+    c.add_argument('--pdf-font', type=Path, default=None, metavar='PATH', help='Optional TrueType font file for text in a PDF export (Chinese PDFs need a CJK-capable font; one is auto-detected when omitted). Only valid with PDF export.')
 
     d = sub.add_parser('demo', help='Generate deterministic synthetic demo data and reports.')
     d.add_argument('--out', required=True, type=Path, help='Output directory for demo data and reports.')
@@ -86,6 +91,9 @@ def main(argv: list[str] | None = None) -> int:
             labels = _parse_int_list(args.labels, '--labels')
             ignore = _parse_int_list(args.ignore, '--ignore') or ()
             spacing = _parse_float_list(args.spacing)
+            export_formats = parse_export_option(args.export) if args.export is not None else ()
+            if args.pdf_font is not None and 'pdf' not in export_formats:
+                raise ValueError('--pdf-font requires PDF export (--export pdf or --export docx,pdf)')
             if spacing is not None and len(spacing) not in (1, 2):
                 raise ValueError('--spacing expects one or two positive numbers')
             if args.top_k < 1:
@@ -106,6 +114,8 @@ def main(argv: list[str] | None = None) -> int:
             bootstrap=args.bootstrap,
             seed=args.seed,
             lang=args.lang,
+            export_formats=export_formats,
+            pdf_font=args.pdf_font,
         )
         try:
             paths = run_report(config)
@@ -116,6 +126,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f'metrics: {paths["metrics_csv"]}')
         print(f'summary: {paths["summary_csv"]}')
         print(f'json: {paths["metrics_json"]}')
+        for fmt in export_formats:
+            print(f'{fmt}: {paths[f"report_{fmt}"]}')
         return 0
 
     if args.command == 'compare':
@@ -123,6 +135,9 @@ def main(argv: list[str] | None = None) -> int:
             labels = _parse_int_list(args.labels, '--labels')
             ignore = _parse_int_list(args.ignore, '--ignore') or ()
             spacing = _parse_float_list(args.spacing)
+            export_formats = parse_export_option(args.export) if args.export is not None else ()
+            if args.pdf_font is not None and 'pdf' not in export_formats:
+                raise ValueError('--pdf-font requires PDF export (--export pdf or --export docx,pdf)')
             if spacing is not None and len(spacing) not in (1, 2):
                 raise ValueError('--spacing expects one or two positive numbers')
             if args.top_k < 1:
@@ -144,6 +159,8 @@ def main(argv: list[str] | None = None) -> int:
             bootstrap=args.bootstrap,
             seed=args.seed,
             lang=args.lang,
+            export_formats=export_formats,
+            pdf_font=args.pdf_font,
         )
         try:
             paths = run_compare(config)
@@ -153,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f'compare: {paths["compare_html"]}')
         print(f'csv: {paths["compare_csv"]}')
         print(f'json: {paths["compare_json"]}')
+        for fmt in export_formats:
+            print(f'{fmt}: {paths[f"compare_{fmt}"]}')
         return 0
 
     if args.command == 'demo':

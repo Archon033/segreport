@@ -103,6 +103,18 @@ def _fig_to_svg(fig, aria_label: str | None = None) -> str:
     return svg.replace('<svg', '<svg' + attrs, 1)
 
 
+def _fig_to_png(fig, dpi: int = 200) -> bytes:
+    """Serialise a figure as an RGB PNG for native DOCX/PDF exports.
+
+    The HTML report keeps using inline SVG; native formats embed this raster
+    rendering of the same matplotlib figure, so labels and colours stay shared.
+    """
+    buf = io.BytesIO()
+    fig.savefig(buf, format='png', bbox_inches='tight', dpi=dpi, facecolor='white')
+    plt.close(fig)
+    return buf.getvalue()
+
+
 def _style(ax) -> None:
     for side in ('top', 'right'):
         ax.spines[side].set_visible(False)
@@ -121,7 +133,8 @@ def metrics_bar_svg(
     ylim: tuple[float, float] | None = None,
     ylabel: str = 'score',
     aria_label: str | None = None,
-) -> str | None:
+    as_png: bool = False,
+) -> str | bytes | None:
     any_data = any(any(s.metrics[m].mean is not None for m in metrics) for s in summaries)
     if not any_data:
         return None
@@ -174,10 +187,10 @@ def metrics_bar_svg(
     ax.legend(frameon=False, fontsize=8, ncol=len(metrics), loc='upper center', bbox_to_anchor=(0.5, 1.14))
     _style(ax)
     fig.tight_layout()
-    return _fig_to_svg(fig, aria_label)
+    return _fig_to_png(fig) if as_png else _fig_to_svg(fig, aria_label)
 
 
-def dsc_boxplot_svg(summaries: list[LabelSummary], results: list[CaseLabelResult], aria_label: str | None = None) -> str | None:
+def dsc_boxplot_svg(summaries: list[LabelSummary], results: list[CaseLabelResult], aria_label: str | None = None, as_png: bool = False) -> str | bytes | None:
     data: list[list[float]] = []
     ticks: list[str] = []
     for s in summaries:
@@ -204,10 +217,10 @@ def dsc_boxplot_svg(summaries: list[LabelSummary], results: list[CaseLabelResult
     ax.set_ylim(0.0, 1.05)
     _style(ax)
     fig.tight_layout()
-    return _fig_to_svg(fig, aria_label)
+    return _fig_to_png(fig) if as_png else _fig_to_svg(fig, aria_label)
 
 
-def size_scatter_svg(summaries: list[LabelSummary], results: list[CaseLabelResult], aria_label: str | None = None) -> str | None:
+def size_scatter_svg(summaries: list[LabelSummary], results: list[CaseLabelResult], aria_label: str | None = None, as_png: bool = False) -> str | bytes | None:
     fig, ax = plt.subplots(figsize=(5.6, 3.2))
     any_pts = False
     for i, s in enumerate(summaries):
@@ -228,7 +241,7 @@ def size_scatter_svg(summaries: list[LabelSummary], results: list[CaseLabelResul
     ax.legend(frameon=False, fontsize=8)
     _style(ax)
     fig.tight_layout()
-    return _fig_to_svg(fig, aria_label)
+    return _fig_to_png(fig) if as_png else _fig_to_svg(fig, aria_label)
 
 
 def make_overlay_png(gt: np.ndarray, pred: np.ndarray, image: np.ndarray | None = None) -> tuple[bytes, int | None, int | None]:

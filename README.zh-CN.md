@@ -4,7 +4,7 @@
 
 很多评测脚本只给出一个平均 Dice。`segreport` 面向训练之后的环节：显式处理边界情况（空真值、空预测、ignore 标签、配对缺失），用案例级 bootstrap 量化不确定性，并把需要优先排查的错误案例做成可离线打开的画廊，方便贴在 PR 或论文附录里。
 
-> 状态：v0.2.2（pre-1.0），已发布到 PyPI。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
+> 状态：v0.3.0（pre-1.0），已发布到 PyPI。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
 
 ![论文风格的中文 2D 评测报告](docs/screenshots/report_2d.png)
 
@@ -19,6 +19,7 @@
 - **最差案例分析**：每个标签 DSC 最低与 HD95 最高的案例，附 TP/FP/FN 叠加图；3D 体积显示最后一轴上错误最多的切片。
 - **基线与候选对比**（`segreport compare`）：在同一真值上配对比较 A、B 两组预测，给出逐标签逐指标的配对均值、Δ = B − A、配对 bootstrap 95% CI、胜/负/平与未定义计数，以及 A/B 并排的退化案例。
 - **单文件离线 HTML**：图表为内联 SVG，叠加图为 base64 内嵌 PNG；无脚本、无外部字体或资源请求。
+- **可选原生 DOCX / PDF 导出**：`--export docx,pdf` 在原有 HTML、CSV、JSON 之旁写出可编辑 Word 文档和/或直接生成的 PDF，不改动 HTML 本身。
 - **中英文报告**（`--lang en|zh`），默认英文。
 - **CSV + JSON** 输出（`metrics.csv`、`summary.csv`、`metrics.json`）便于二次分析。
 - **确定性合成演示**：`segreport demo` 几秒内生成 2D/3D 数据、两份单报告和一份对比报告。
@@ -37,6 +38,14 @@ pip install segreport
 ```bash
 pip install "segreport[dicom]"
 ```
+
+如需写出原生 DOCX 与 PDF，再安装导出可选依赖：
+
+```bash
+pip install "segreport[export]"
+```
+
+两个可选依赖可以同时安装：`pip install "segreport[dicom,export]"`。
 
 如需基于源码开发（`dev` 可选依赖包含可选读取器与测试工具）：
 
@@ -66,6 +75,15 @@ segreport demo --out demo_out --lang zh
 | `demo_out/2d/compare/` | 2D 对比运行的 `compare.csv`、`compare.json`、`overlays/`，以及同内容的 `compare.html` |
 | `demo_out/3d/report/` | 3D 运行的同类文件 |
 | `demo_out/2d/gt|pred/`、`demo_out/3d/gt|pred/` | 生成的合成掩码 |
+
+原始报告与对比报告都可以在 HTML 之外额外导出原生 DOCX 和/或 PDF。它们属于可选的 `export` 依赖，HTML 仍是默认且主要保证的呈现形式：
+
+```bash
+segreport report --gt data/gt --pred data/pred --out out --export docx,pdf
+segreport compare --gt data/gt --pred-a baseline --pred-b candidate --out out_compare --lang zh --export pdf --pdf-font /path/to/NotoSerifSC-Regular.ttf
+```
+
+输出的 `report.docx` / `report.pdf`（或 `compare.docx` / `compare.pdf`）写在同一个输出目录。详见下文“原生 DOCX 与 PDF 导出”。
 
 演示预测是对真值的受控扰动（缺块、过分割、平移、空预测、假阳性），**不是**模型输出；报告首屏会明确标注。对比演示里的 B 也是受控扰动：在缺块、过分割上更接近真值，在平移案例上故意更差，用来同时展示改善与退化；它不是训练得到的模型。
 
@@ -119,6 +137,27 @@ segreport --version
 | `metrics.json` | 同样的数据，外加配置、标签、间距、警告、备注、工具版本。 |
 | `overlays/*.png` | 最差案例叠加图，同时内嵌在 HTML 中。 |
 
+### 原生 DOCX 与 PDF 导出
+
+HTML 仍是主要输出，且内容不变。安装可选的导出依赖后，在 `report` 或 `compare` 上加 `--export`：
+
+```bash
+segreport report --gt data/gt --pred data/pred --out out --export docx,pdf
+segreport report --gt data/gt --pred data/pred --out out --lang zh --export pdf --pdf-font /path/to/NotoSerifSC-Regular.ttf
+segreport compare --gt data/gt --pred-a baseline --pred-b candidate --out out_compare --export docx
+```
+
+| 文件 | 内容 |
+| --- | --- |
+| `report.docx` / `compare.docx` | 原生可编辑 Word 文档（需要 `export` 可选依赖中的 `python-docx`）：真实标题层级、原生表格、带替代文本的内嵌图片。 |
+| `report.pdf` / `compare.pdf` | 直接生成的 PDF（需要 `export` 可选依赖中的 `ReportLab`），文本可选择复制、子集嵌入字体与图片。 |
+
+- 单报告保持六个编号章节（摘要、图表、最差案例、逐例指标、方法与复现、局限）；`compare` 保持四个章节（配对摘要、并排 A/B 的退化画廊、逐例配对、方法/局限/复现）。文字、数字、表格与叠加图都与 HTML 报告来自同一份评测数据。
+- 叙述部分用 A4 纵向，宽表（逐例表及对比摘要/配对表）用横向页。表头跨页重复。DOCX 与 PDF 不是 HTML 排版的逐像素复制品。
+- 英文 PDF 使用 matplotlib 随依赖附带的 DejaVu Serif 字体。中文 PDF 需要支持中日韩的 TrueType 字体：自动探测常见系统字体，或显式传入 `--pdf-font 路径`。若缺少合适字体或字形覆盖不足，导出会给出可操作的错误，不留下半成品原生文件。DOCX 以 Unicode 保存文本并设置东亚字体供 Word 排版，不嵌入字体。
+- 导出是可选且延迟导入的。请求的后端不可用时，命令在开始评测前失败，并提示 `pip install "segreport[export]"`。`--pdf-font` 只能与 PDF 导出一起使用。`--export` 接受逗号分隔的 `docx` 和/或 `pdf`。
+- `segreport demo` 仍只生成 HTML/CSV/JSON。原生导出不取代自包含 HTML；PDF 是普通 PDF，不宣称是经过认证的 tagged / 无障碍 PDF。
+
 ## 对比两组预测（compare）
 
 已有基线 A 和候选 B，想在**同一批真值、同一批案例**上回答“B 到底哪里好了、哪里坏了”，用 `compare`：
@@ -147,6 +186,8 @@ A 是基线，B 是候选，差值统一为 Δ = B − A。
 | `compare.csv` | 每行一个「标签 × 指标」：n_pairs、mean_a、mean_b、mean_delta、CI、胜/负/平、三类未定义计数。 |
 | `compare.json` | 同样的汇总，加上每个配对案例 A、B 的六项指标、Δ 与未定义原因、画廊选中的案例、配置与警告。 |
 | `overlays/*.png` | 退化画廊的 A/B 叠加图，同时内嵌在 HTML 中。 |
+
+传入 `--export docx`、`--export pdf` 或 `--export docx,pdf`，即可在输出目录同时得到 `compare.docx` 和/或 `compare.pdf`。也可参见上文“原生 DOCX 与 PDF 导出”。
 
 完整定义、胜负方向与并列规则见 [`docs/METRICS.md`](docs/METRICS.md)。
 
@@ -218,7 +259,7 @@ B 在那一次运行中的重叠指标明显更好（DSC、IoU、Recall、Precis
 
 ```bash
 pip install -e ".[dev]"
-pytest            # 106 个测试，无需联网
+pytest            # 253 个测试，无需联网
 python -m build   # 在 dist/ 生成 sdist 与 wheel
 ```
 
@@ -232,11 +273,11 @@ src/segreport/
   compare.py        配对比较：配对统计、配对 bootstrap、退化排序
   metrics.py        DSC/IoU/Precision/Recall/HD95/ASD 与表面距离
   analysis.py       bootstrap CI、汇总、最差案例选择
-  io/               配对、PNG、NIfTI、掩码加载
-  report/           i18n、图表、渲染、演示、HTML 模板（含 compare 渲染与共享样式）
+  io/               配对、PNG、NIfTI、可选 DICOM SEG、掩码加载
+  report/           i18n、图表、渲染、演示、可选 DOCX/PDF 导出后端、HTML 模板（含 compare 渲染与共享样式）
 examples/kvasir_seg/  Kvasir-SEG 真实案例：下载、训练、预测、评测脚本与 results/
 docs/               DESIGN.md、METRICS.md、STYLE.md、CASE_STUDY_KVASIR.md、DESIGN_FAQ.md、RELEASING.md、BACKLOG.md
-tests/              106 个 pytest 测试
+tests/              253 个 pytest 测试
 ```
 
 ## 文档

@@ -74,6 +74,12 @@ v0.3.0 的 34 次证据加强运行进一步限定了这个结论：同一固定
 
 报告位置：`report_compare.html` 第 1 节摘要（Δ、Δ 的 95% CI、胜负平计数、三类未定义计数）、第 2 节退化案例 A/B 并排图、第 3 节逐例表；真实版在 `examples/kvasir_seg/results/compare/compare.html`，完整分析见 [`CASE_STUDY_KVASIR.md`](CASE_STUDY_KVASIR.md)。
 
+### 8. 原生 DOCX/PDF 导出与 HTML 是什么关系？字体与依赖怎样处理？
+
+HTML/CSV/JSON 仍是默认输出和内容来源。`--export docx,pdf` 在 HTML 写完后，把同一份已渲染的 view 经 `report/export_model.py` 重排成后端无关的标题、段落、列表、表格与图；`export_docx.py`（python-docx）与 `export_pdf.py`（ReportLab）只在显式请求时懒导入。因此 `segreport` 核心安装、`demo`、不导出的 `report`/`compare` 都不增加依赖，也不改变原有文件格式与数值；导出时 CSS 复现命令和 JSON 的 `config` 会如实记录 `export_formats` 与 `pdf_font`。依赖和 `--pdf-font` 路径在评测前预检；所有请求的后端都成功渲染后才写原生文件，任一失败不会留下半成品 DOCX/PDF。缺少后端时提示 `pip install "segreport[export]"`。
+
+DOCX 是真正的 Word 文档：Heading 1/2 导航、原生表格、重复表头、行不跨页拆开、真实横向 section、内嵌 PNG 带替代文本、全文档连续图号与 PAGE 域页脚；中文用 East Asian 字体（宋体）提示，字体本身不嵌入，最终由 Word 渲染。PDF 是 ReportLab 直接排版，A4 纵向叙述与横向宽表、可复制文本、嵌入的 TrueType 子集字体与图片、书签与页码；它不是 HTML 截屏，也不是 tagged/无障碍认证 PDF。英文 PDF 用 matplotlib 附带的 DejaVu Serif；中文 PDF 自动探测 Windows DengXian、Linux Droid Sans Fallback 等常见 CJK TrueType，或由 `--pdf-font PATH` 指定。显式字体若缺字会说明缺失字符并建议换字体，不静默输出方框；英文文档中出现的个别中文字符可由自动探测的 CJK 字体回退。原生版式与 HTML 不保证逐像素、逐页一致；宽表全部列可见与数字不截断由真实样例和回读测试覆盖。
+
 ## 二、原理解析
 
 ### 1. 数据如何流动
@@ -159,14 +165,14 @@ bootstrap：把这批案例当作一个样本库，有放回地抽出同样多�
 
 环境：Windows、NVIDIA RTX 4070 12GB、Python 3.12、PyTorch 2.11（CUDA 12.8），记录日期 2026-12-24。数值均由仓库内代码生成，可按下文路径复现。
 
-- **测试**：`pytest` 106 项全部通过（本机约 14–18 秒，随负载波动），含报告版式护栏与配对比较测试。
+- **测试**：`pytest` 253 项全部通过（Windows 本机约 35 秒，随负载波动），含报告版式护栏、DICOM 严格几何、证据研究脚本自检与原生导出回读测试（其中 DOCX/PDF 集成与结构测试 75 项；另有 `examples/kvasir_seg/tests` 的 8 项研究自检不在默认 `pytest` 收集范围内）。
 - **合成演示**：`segreport demo --out demo_out --lang zh` 通常约 3 秒（冷启动或负载高时更久），生成 `report_2d.html`、`report_3d.html`、`report_compare.html` 以及各自目录的 CSV/JSON/overlays。
 - **2D 单报告**：6 案例 × 2 标签，间距 0.25 mm。标签 1 DSC 0.7762（CI 0.4561–0.9694），HD95 均值 2.1174 mm；标签 2 DSC 0.9185（CI 0.7555–1.0）。
 - **3D 单报告**：4 案例 × 1 标签，1×1×2.5 mm；DSC 0.6264，HD95 3.8525 mm（n = 3，空预测案例未定义）。
 - **2D 合成对比**（演示 B 仍是受控扰动，不是模型）：标签 1 DSC：A 0.7762 → B 0.9577，Δ +0.1815，95% CI [−0.0094, +0.5146]，B 更好 3 / A 更好 1 / 持平 2；标签 2 DSC：A 0.9185 → B 0.8738，Δ −0.0447，CI [−0.1341, 0.0]。
 - **Kvasir-SEG 真实数据**（[`examples/kvasir_seg`](../examples/kvasir_seg)，482,737 参数小 U-Net，800/200 单次划分，种子 0；A：BCE 15 epochs；B：BCE + Dice 25 epochs + 翻转/旋转；RTX 4070 上训练 53.07 s / 99.57 s）：200 个测试案例，单位是 256×256 网格像素。DSC：A 0.5491 → B 0.6817，Δ +0.1326，CI [+0.0978, +0.1692]，B/A/平 = 140/57/3；HD95：A 58.1454 → B 59.7378 px，Δ +1.5924，CI [−4.4135, +7.3222]，B/A/平 = 105/91/0（n_pairs = 196）；ASD：Δ −2.5687，CI [−5.3210, +0.0264]。详见 [`CASE_STUDY_KVASIR.md`](CASE_STUDY_KVASIR.md)。
 - **版式检查**：Impeccable `detect` 对合成报告 `report_2d.html`、`report_3d.html`、`report_compare.html` 无警告级发现；各有一条提示级 `em-dash-overuse`，来自复现命令里的 `--` 选项语法。Kvasir 的 `report_a`、`report_b` 与 `compare` 均为 0 条发现。Chromium 实测：1000 px 下四种合成页面的全部表格都在版心内，390 px 下页面本身无横向溢出（只有宽表在带名称的可聚焦滚动容器内滚动，compare 摘要表首列固定）。这些工具检查不替代人工看图表标签、断行与表格对齐。
-- **构建**：`segreport-0.2.2-py3-none-any.whl`（约 50 KB，含 3 个模板文件）与 `segreport-0.2.2.tar.gz`（约 1.5 MB，含 65 个文件：文档、实测截图、示例脚本与测试）。把 wheel 解包到独立目录后以 `python -m segreport demo --out <dir> --lang en` 冒烟成功，生成的单报告有 6 个编号章节、4 张带名称的内联 SVG，对比报告含分组表头。
+- **构建（v0.3.0 本地终验）**：`segreport-0.3.0-py3-none-any.whl` 93,165 字节（SHA-256 `a11f4b5eb0becb423a07ee63df159b76f9f6dba38c2654e1ae4f5487fcb11173`，34 个文件，含 DICOM 读取器、导出模块与 3 个模板）与 `segreport-0.3.0.tar.gz` 1,673,915 字节（SHA-256 `00d94850936d222c310eacaee8b1f74d8c987088da1cda139a3befd3366923b5`，94 个成员：77 个文件与 17 个目录；文档、实测截图、示例脚本与测试）；`twine check` 两项 PASSED。把 wheel 用 `--no-deps` 装到仓库源码之外的独立目录，并从该目录运行 `python -m segreport`：报出的模块路径为安装目录、版本 0.3.0；`demo --lang zh` 成功；以 PNG 与程序生成的三维 DICOM SEG（0.8×1.2×2.5 mm）各运行 `report` 与 `compare` 并同时导出 DOCX/PDF，四组共 8 个原生文件全部生成、回读，DICOM 报告 `kind=dicom`、`spacing_assumed=false`、单位为 mm，PDF 页脚与 DOCX 正文均显示 0.3.0。正式发布时由 CI 在干净环境重建并上传到 PyPI 的 wheel/sdist 与这份本地构建可能字节不同，实际发布文件大小与 SHA-256 记录在 [`RELEASING.md`](RELEASING.md)。
 
 ## 五、相关文档
 

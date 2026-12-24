@@ -12,6 +12,7 @@ from jinja2 import Environment, FileSystemLoader
 from ..io.loader import binary_mask, load_case
 from ..metrics import METRIC_KEYS
 from . import charts, i18n
+from .export import normalize_export_formats
 
 if TYPE_CHECKING:
     from ..pipeline import ReportBundle
@@ -63,6 +64,10 @@ def _reproduce_command(bundle: ReportBundle) -> str:
         parts += ['--seed', str(cfg.seed)]
     if cfg.lang != 'en':
         parts += ['--lang', cfg.lang]
+    if getattr(cfg, 'export_formats', ()):
+        parts += ['--export', ','.join(normalize_export_formats(cfg.export_formats))]
+    if getattr(cfg, 'pdf_font', None) is not None:
+        parts += ['--pdf-font', _quote_arg(str(cfg.pdf_font))]
     return ' '.join(parts)
 
 
@@ -245,6 +250,8 @@ def _json_data(bundle: ReportBundle) -> dict:
             'bootstrap': cfg.bootstrap,
             'seed': cfg.seed,
             'lang': cfg.lang,
+            'export_formats': list(getattr(cfg, 'export_formats', ())),
+            'pdf_font': str(cfg.pdf_font) if getattr(cfg, 'pdf_font', None) is not None else None,
         },
         'summary': {
             str(ls.label): {
@@ -331,6 +338,9 @@ def write_outputs(bundle: ReportBundle) -> dict[str, Path]:
     metrics_json = out_dir / 'metrics.json'
     metrics_json.write_text(json.dumps(_json_data(bundle), ensure_ascii=False, indent=2), encoding='utf-8')
 
+    from .export import write_exports
+
+    export_paths = write_exports(bundle, view, 'report')
     return {
         'report': report_path,
         'metrics_csv': metrics_csv,
@@ -338,4 +348,5 @@ def write_outputs(bundle: ReportBundle) -> dict[str, Path]:
         'metrics_json': metrics_json,
         'overlays_dir': overlays_dir,
         'out_dir': out_dir,
+        **export_paths,
     }

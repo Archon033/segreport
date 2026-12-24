@@ -17,6 +17,8 @@ class RunConfig:
     bootstrap: int = 1000
     seed: int = 0
     lang: str = 'en'
+    export_formats: tuple[str, ...] = ()
+    pdf_font: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -33,3 +35,5 @@ class CompareConfig:
     bootstrap: int = 1000
     seed: int = 0
     lang: str = 'en'
+    export_formats: tuple[str, ...] = ()
+    pdf_font: Path | None = None

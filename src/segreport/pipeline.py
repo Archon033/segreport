@@ -140,5 +140,8 @@ def build_bundle(config: RunConfig, note: str | None = None) -> ReportBundle:
 
 
 def run_report(config: RunConfig, note: str | None = None) -> dict[str, object]:
+    from .report.export import ensure_export_ready
+
+    ensure_export_ready(config.lang, config.export_formats, config.pdf_font)
     bundle = build_bundle(config, note=note)
     return write_outputs(bundle)

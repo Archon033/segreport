@@ -1,15 +1,9 @@
 # Backlog
 
-Directions under consideration for segreport. Nothing here is scheduled or a commitment unless stated; each item explains what would justify it and what is out of scope. Released work, including the evidence study and DICOM SEG input in v0.3.0, is recorded in [`CHANGELOG.md`](../CHANGELOG.md).
+Directions under consideration for segreport. Nothing here is scheduled or a commitment unless stated; each item explains what would justify it and what is out of scope. Released work is recorded in [`CHANGELOG.md`](../CHANGELOG.md).
 
-## In progress for v0.3.0
+## No open candidates
 
-### Native DOCX and PDF export
+v0.3.0 completed the three directions selected for this cycle: the multi-seed factorial and cross-validation evidence study in [`examples/kvasir_seg`](../examples/kvasir_seg), optional DICOM SEG input, and optional native DOCX/PDF export. All three are implemented, documented and covered by tests; there is no in-progress or queued item for the next release.
 
-**Question.** The self-contained HTML report covers viewing, sharing and printing to PDF. A native editable DOCX or a PDF produced directly by segreport is being added as an optional export for `report` and `compare`, without changing the HTML/CSV/JSON contracts or the default install.
-
-**Scope.** Optional `export` extra (python-docx and ReportLab, lazy imports); output files alongside the existing HTML in `--out`; English and Chinese; both single and comparison reports. Not a general document templating engine, not a new report layout, and not a replacement for the browser-printable HTML. Scope and acceptance criteria are recorded in the v0.3.0 changelog when released.
-
-## No other open candidates
-
-v0.3.0 completes the three directions previously tracked here (evidence strengthening, DICOM SEG input and native export). New proposals must fit the focused evaluation-report scope and start from a concrete user need; GUI/web applications, detection/classification metrics, geospatial adapters, training/inference and general-purpose DICOM viewers or PACS clients are non-goals in [`DESIGN.md`](DESIGN.md), not backlog items.
+New proposals must fit the focused evaluation-report scope and start from a concrete user need. GUI/web applications, detection/classification metrics, geospatial adapters, training/inference and general-purpose DICOM viewers or PACS clients are non-goals in [`DESIGN.md`](DESIGN.md), not backlog items. Intermediate metric arcs or clDice/NSD, resampling/registration and interactive report editing are not planned.

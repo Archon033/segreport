@@ -1,4 +1,4 @@
-# 报告视觉规范（v0.2.2）
+# 报告视觉规范（v0.3.0）
 
 segreport 的 HTML 报告从 v0.2.0 起采用**论文 / 技术报告**版式。这份文档写给以后改模板的人：先看方向和禁用清单，再动手。
 
@@ -49,6 +49,18 @@ v0.2.1 进一步细化了以下规则：
 - 大面积高饱和色或彩虹色板；图表不使用 matplotlib 默认色环或青绿+紫组合。
 
 必须保留：`@media print` 与 `@page { size: A4; margin: 16mm 16mm 18mm; }` 打印规则；语义化章节标题与中英文图注；`<pre><code>` 复现命令可换行。
+
+## 原生 DOCX / PDF 导出（v0.3.0）
+
+原生导出是同一份报告视图的另一种排版载体，不是重新设计，也不是 HTML 的逐像素复制品。生成器为 `report/export_docx.py` 与 `report/export_pdf.py`，内容由后端无关的 `report/export_model.py` 提供；数字、文字与图表都来自 HTML 已经使用的同一份 view。
+
+- **共享版式语言**：延续「纸与墨」：标题深墨 `#1c1917`、正文深暖灰、章节编号暗红 `#8a2f1f`、细线分隔；不用阴影、渐变、圆角卡片或彩色大底。提示框浅暖底 `#f4eee2`、复现命令浅米底 `#f0ebe1` 加细边框。原生文件只使用白底/浅底，不做整页纸色铺底。
+- **结构一致**：单报告六节（摘要、图表、最差案例、逐例指标、方法与口径、限制），compare 四节（配对摘要、退化画廊、逐例配对、方法/限制/复现）。DOCX 用真正的 Title / Heading 1 / Heading 2 样式；PDF 用对应的字号层级。
+- **页面**：A4。标题、元数据、摘要、图表、画廊与叙述纵向；宽表（单报告逐例指标、compare 摘要与逐例配对）放在真正的横向页。DOCX 用 landscape section，PDF 用 landscape page template；横纵切换不能留空白页。页脚含生成说明与页码。
+- **表格**：原生表格，不是图片。表头加粗、浅暖底或上下细线，跨页时重复表头，数据行不跨页拆开。数字列右对齐，文本列左对齐并可换行；12 列 compare 摘要与 14 列逐例表必须在横向页完整可见，不截断数字。DOCX 表格可继续在 Word 中编辑。
+- **图**：图表与叠加图作为自包含 PNG 嵌入，保持长宽比，不拉伸。每个图有本地化图注 `Figure N` / `图 N`（全文档连续编号）或 `Table` 以外不加装饰。DOCX 内嵌图片带替代文本（`docPr descr`）；compare 的退化画廊将 A/B 两张图并排。HTML 仍保留内联 SVG 与 base64 PNG；原生导出单独把图表渲染为 PNG。
+- **文字**：DOCX 正文西文 Georgia、中文 East Asian 字体 SimSun（宋体）；表头/元数据可用无衬线；命令用等宽 Consolas，并允许长命令换行。DOCX 存储 Unicode、不嵌入字体。PDF 英文用 matplotlib 自带 DejaVu Serif（粗体/斜体）及等宽 DejaVu Sans Mono；中文 PDF 需要一个支持中文的 TrueType 字体：自动探测 Windows DengXian、Linux Droid Sans Fallback 等常见字体，或由 `--pdf-font PATH` 指定。字体以子集嵌入；可见字符缺字形时明确报错，不静默输出方框。中文正文在 PDF 中按 CJK 规则断行。
+- **不宣称的事**：DOCX 不做字体嵌入，最终字形由 Word 决定；PDF 不是 tagged PDF，未做无障碍认证；二者都不保证与 HTML 分页、颜色、间距逐像素相同。原生导出失败时不留半成品，也不改变 HTML/CSV/JSON。
 
 ## 改完怎么验
 

@@ -6,7 +6,7 @@ Most evaluation scripts stop at a mean Dice. `segreport` is a small CLI for the 
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
-> Status: v0.2.2 (pre-1.0), published on PyPI. Demo data is synthetic (predictions are controlled perturbations of the ground truth), not model output.
+> Status: v0.3.0 (pre-1.0), published on PyPI. Demo data is synthetic (predictions are controlled perturbations of the ground truth), not model output.
 
 ![2D evaluation report in the paper-style layout](docs/screenshots/report_2d_en.png)
 
@@ -21,6 +21,7 @@ Most evaluation scripts stop at a mean Dice. `segreport` is a small CLI for the 
 - **Worst-case analysis**: lowest-DSC and highest-HD95 cases per label, with TP/FP/FN overlays. For 3D volumes the slice along the last axis with the most errors is shown.
 - **Baseline vs candidate comparison** (`segreport compare`): paired, per-label, per-metric comparison of prediction sets A and B on the same ground truth, with paired means, Δ = B − A, a paired bootstrap 95% CI, win/tie counts, undefined counts, and A/B side-by-side degradation cases.
 - **One offline HTML file**: charts are inline SVG, overlays are embedded base64 PNGs; no scripts, no fonts or assets fetched from the network.
+- **Optional native DOCX / PDF exports**: `--export docx,pdf` writes an editable Word document and/or a directly produced PDF alongside the unchanged HTML, CSV and JSON.
 - **English / Chinese** report (`--lang en|zh`).
 - **CSV + JSON** outputs (`metrics.csv`, `summary.csv`, `metrics.json`) for further analysis.
 - **Deterministic synthetic demo**: `segreport demo` generates 2D and 3D cases, both single reports and a comparison report in a few seconds.
@@ -39,6 +40,14 @@ This installs the published release from PyPI, including the `segreport` command
 ```bash
 pip install "segreport[dicom]"
 ```
+
+To write native DOCX and PDF files, add the export extra:
+
+```bash
+pip install "segreport[export]"
+```
+
+Both extras can be combined: `pip install "segreport[dicom,export]"`.
 
 To work from a source checkout instead (the `dev` extra includes the optional readers and test tools):
 
@@ -121,6 +130,27 @@ Exit codes: `0` success, `1` data or validation error, `2` command-line usage er
 | `metrics.json` | The same data plus config, labels, spacing, warnings, note, tool version. |
 | `overlays/*.png` | Worst-case overlays, also embedded in the HTML. |
 
+### Native DOCX and PDF exports
+
+HTML remains the primary output and is unchanged. With the optional export extra, add `--export` to either `report` or `compare`:
+
+```bash
+segreport report --gt data/gt --pred data/pred --out out --export docx,pdf
+segreport report --gt data/gt --pred data/pred --out out --lang zh --export pdf --pdf-font /path/to/NotoSerifSC-Regular.ttf
+segreport compare --gt data/gt --pred-a baseline --pred-b candidate --out out_compare --export docx
+```
+
+| File | Content |
+| --- | --- |
+| `report.docx` / `compare.docx` | Native editable Word document (requires `python-docx` from the `export` extra): real headings, tables and embedded images with alt text. |
+| `report.pdf` / `compare.pdf` | Directly produced PDF (requires `ReportLab` from the `export` extra) with selectable text, embedded font subsets and embedded images. |
+
+- The single report keeps its six numbered sections (summary, charts, worst cases, per-case metrics, methods and reproduction, limitations); `compare` keeps its four sections (paired summary, degradation gallery with A/B side by side, per-case pairs, methods/limitations/reproduction). Wording, numbers, tables and overlays come from the same evaluation bundle as the HTML report.
+- A4 portrait pages are used for narrative; wide tables (per-case tables and the compare summary/pairs tables) use landscape pages. Table headers repeat across pages. DOCX and PDF are not pixel-identical copies of the HTML layout.
+- English PDFs use the DejaVu Serif fonts shipped with matplotlib. Chinese PDFs need a CJK-capable TrueType font: common system fonts are detected automatically, or pass an explicit `--pdf-font PATH`. If no suitable font or glyph coverage is available, export fails with an actionable error and no native file is left behind. DOCX stores Unicode text and sets East Asian fonts for Word; it does not embed fonts.
+- Export support is optional and lazily imported. If a requested backend is missing, the command fails before evaluation and suggests `pip install "segreport[export]"`. `--pdf-font` is only valid together with PDF export. `--export` accepts the comma-separated values `docx` and/or `pdf`.
+- `segreport demo` keeps generating HTML/CSV/JSON only. Native exports do not replace the self-contained HTML; the PDF is a normal PDF with selectable text, not a certified tagged/accessible PDF.
+
 ## Comparing two prediction sets (compare)
 
 When you have a baseline A and a candidate B and want to know **where B got better and where it got worse on the same cases and the same ground truth**, use `compare`:
@@ -149,6 +179,8 @@ A is the baseline, B the candidate, and every difference is Δ = B − A.
 | `compare.csv` | One row per label x metric: n_pairs, mean_a, mean_b, mean_delta, CI, win/tie counts and the three undefined counts. |
 | `compare.json` | The same summaries plus every paired case (A and B for all six metrics, Δ, undefined reasons), the gallery selection, config and warnings. |
 | `overlays/*.png` | A/B overlays for the degradation gallery, also embedded in the HTML. |
+
+Pass `--export docx`, `--export pdf` or `--export docx,pdf` to also write `compare.docx` and/or `compare.pdf` in the output directory. See [Native DOCX and PDF exports](#native-docx-and-pdf-exports).
 
 Definitions, direction of wins and tie handling are in [`docs/METRICS.md`](docs/METRICS.md).
 
@@ -220,7 +252,7 @@ The layout is a single-column paper/technical report: warm paper background, ser
 
 ```bash
 pip install -e ".[dev]"
-pytest            # 106 tests, no network needed
+pytest            # 253 tests, no network needed
 python -m build   # sdist + wheel in dist/
 ```
 
@@ -234,11 +266,11 @@ src/segreport/
   compare.py        paired statistics, paired bootstrap, degradation ranking
   metrics.py        DSC/IoU/Precision/Recall/HD95/ASD and surface distances
   analysis.py       bootstrap CI, summaries, worst-case selection
-  io/               pairing, PNG, NIfTI, mask loading
-  report/           i18n, charts, render, compare render, demo, HTML templates and shared paper.css
+  io/               pairing, PNG, NIfTI, optional DICOM SEG, mask loading
+  report/           i18n, charts, render, compare render, demo, optional DOCX/PDF export backends, HTML templates and shared paper.css
 examples/kvasir_seg/  Kvasir-SEG real case study: download, train, predict, evaluate, results/
 docs/               DESIGN.md, METRICS.md, STYLE.md, CASE_STUDY_KVASIR.md, DESIGN_FAQ.md, RELEASING.md, BACKLOG.md
-tests/              106 pytest tests
+tests/              253 pytest tests
 ```
 
 ## Documentation

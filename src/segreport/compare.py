@@ -311,7 +311,9 @@ def build_compare_bundle(config: CompareConfig, note: str | None = None) -> Comp
 
 
 def run_compare(config: CompareConfig, note: str | None = None) -> dict[str, object]:
+    from .report.export import ensure_export_ready
     from .report.render_compare import write_compare_outputs
 
+    ensure_export_ready(config.lang, config.export_formats, config.pdf_font)
     bundle = build_compare_bundle(config, note=note)
     return write_compare_outputs(bundle)

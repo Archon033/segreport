@@ -12,6 +12,7 @@ from ..compare import METRIC_KEYS, CompareBundle, is_higher_better
 from ..io.loader import binary_mask, load_case
 from . import charts, i18n
 from .render import DASH, METRIC_NAMES, _fmt, _fmt6, _quote_arg, paper_css
+from .export import normalize_export_formats
 
 
 def _fmt_signed(value: float | None, nd: int = 4) -> str:
@@ -54,6 +55,10 @@ def _reproduce_command(bundle: CompareBundle) -> str:
         parts += ['--seed', str(cfg.seed)]
     if cfg.lang != 'en':
         parts += ['--lang', cfg.lang]
+    if getattr(cfg, 'export_formats', ()):
+        parts += ['--export', ','.join(cfg.export_formats)]
+    if getattr(cfg, 'pdf_font', None) is not None:
+        parts += ['--pdf-font', _quote_arg(str(cfg.pdf_font))]
     return ' '.join(parts)
 
 
@@ -222,6 +227,8 @@ def _json_data(bundle: CompareBundle) -> dict:
             'bootstrap': cfg.bootstrap,
             'seed': cfg.seed,
             'lang': cfg.lang,
+            'export_formats': list(getattr(cfg, 'export_formats', ())),
+            'pdf_font': str(cfg.pdf_font) if getattr(cfg, 'pdf_font', None) is not None else None,
         },
         'summary': {
             str(ls.label): {
@@ -298,10 +305,14 @@ def write_compare_outputs(bundle: CompareBundle) -> dict[str, Path]:
 
     compare_json = out_dir / 'compare.json'
     compare_json.write_text(json.dumps(_json_data(bundle), ensure_ascii=False, indent=2), encoding='utf-8')
+    from .export import write_exports
+
+    export_paths = write_exports(bundle, view, 'compare')
     return {
         'compare_html': report_path,
         'compare_csv': compare_csv,
         'compare_json': compare_json,
         'overlays_dir': out_dir / 'overlays',
         'out_dir': out_dir,
+        **export_paths,
     }
