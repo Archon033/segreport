@@ -431,18 +431,32 @@ def test_single_format_export_only_writes_what_was_requested(tmp_path, dataset, 
 
 
 def test_explicit_pdf_font_with_path_containing_spaces(tmp_path, dataset, capsys):
-    source = next((Path(p) for p in CJK_FONT_CANDIDATES if Path(p).is_file() and 'DejaVu' not in p), None)
-    if source is None:
-        pytest.skip('no CJK TrueType font installed for the explicit --pdf-font check')
+    # An explicit font is used alone (no per-glyph fallback). Prefer a CJK font
+    # with full Latin+CJK coverage such as Windows DengXian; on Linux CI only
+    # Droid Sans Fallback is installed via apt and it lacks basic ASCII, so in
+    # that environment exercise the explicit path with DejaVu Serif on an
+    # English report instead. Chinese auto-detection is covered separately.
+    full_cjk = [p for p in CJK_FONT_CANDIDATES if 'Droid' not in p and 'DejaVu' not in p]
+    source = next((Path(p) for p in full_cjk if Path(p).is_file()), None)
+    if source is not None:
+        lang = 'zh'
+        font_filename = 'chosen-cjk.ttf'
+    else:
+        import matplotlib
+
+        source = Path(matplotlib.__file__).parent / 'mpl-data' / 'fonts' / 'ttf' / 'DejaVuSerif.ttf'
+        assert source.is_file(), 'the matplotlib DejaVu Serif font needed for this test is missing'
+        lang = 'en'
+        font_filename = 'chosen serif.ttf'
     gt, pred_a, _ = dataset
     font_dir = tmp_path / 'my fonts'
     font_dir.mkdir()
-    font = font_dir / 'chosen-cjk.ttf'
+    font = font_dir / font_filename
     shutil.copyfile(source, font)
     out = tmp_path / 'pdf_only'
     rc = main([
         'report', '--gt', str(gt), '--pred', str(pred_a), '--out', str(out), '--labels', '1',
-        '--top-k', '1', '--bootstrap', '0', '--lang', 'zh', '--export', 'pdf', '--pdf-font', str(font),
+        '--top-k', '1', '--bootstrap', '0', '--lang', lang, '--export', 'pdf', '--pdf-font', str(font),
     ])
     assert rc == 0
     stdout = capsys.readouterr().out
@@ -457,7 +471,7 @@ def test_explicit_pdf_font_with_path_containing_spaces(tmp_path, dataset, capsys
     assert '--export pdf' in html and '--pdf-font' in html
     raw, reader = _pdf_open(out / 'report.pdf')
     text = _norm('\n'.join(page.extract_text() or '' for page in reader.pages))
-    assert '分割评测报告' in text
+    assert i18n.get_strings(lang)['title'] in text
     assert __version__ in text
 
 
