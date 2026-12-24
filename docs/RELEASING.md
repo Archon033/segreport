@@ -4,11 +4,14 @@
 
 ## 当前状态
 
-- v0.2.2 已发布在 GitHub Releases、正式 PyPI 与 TestPyPI；这是本包首次上传到包索引，0.2.1 及更早版本只发布在 GitHub Releases。
-- `.github/workflows/publish.yml` 已通过手动触发实际执行：先 `target=testpypi` 成功，再 `target=pypi` 成功。两个索引登记的版本均为 0.2.2，包名为 `segreport`。
-- PyPI 记录的文件与摘要：`segreport-0.2.2-py3-none-any.whl` 50,895 字节（SHA-256 `1063162701188c4c9d5e2f622e58a34839b17cc283fdeeee314d3c02e6d01cd1`）、`segreport-0.2.2.tar.gz` 1,527,410 字节（SHA-256 `631844bd12c8647b29f8503fb63d660bdff227faf65e4b39a506454fdebe6bb6`）。两个索引各自构建，文件因构建时间不同字节不同，属正常现象。
-- 已从正式 PyPI 安装到隔离目录并运行 `python -m segreport demo` 验证通过；两个索引上的已发布文件不可覆盖。
-- 发布策略：核心 CLI、配置字段以及 CSV/JSON 契约作为首个 0.x PyPI 版本的基线；包在 1.0 前仍可能演进，不兼容改动要提升版本并写入 CHANGELOG。DICOM 输入、DOCX/PDF 原生导出与 GUI 都不是首发的前置条件，前两者是待具体需求触发的候选，GUI 是非目标。
+- v0.3.0 已发布在 GitHub Releases、正式 PyPI 与 TestPyPI（发布日 2026-12-24）。GitHub tag 为附注标签 `v0.3.0`，指向最终提交 `1ec6ae14923299003b686fbdc23697b04932b43a`；main 与 tag 的 CI run（Python 3.11/3.12）均通过。
+- v0.3.0 的 `.github/workflows/publish.yml` 手动执行记录：TestPyPI run [51545246491](https://github.com/Archon033/segreport/actions/runs/51545246491)（2026-12-24T08:25:45Z 触发，`target=testpypi`，上传于 08:26:36–08:26:37Z）成功；确认后正式 PyPI run [51545513920](https://github.com/Archon033/segreport/actions/runs/51545513920)（08:27:25Z 触发，`target=pypi`，上传于 08:28:21–08:28:22Z）成功。两者均为 OIDC Trusted Publishing，未使用长期 token；TestPyPI 运行时正式发布步骤按预期跳过，正式 PyPI 运行时 TestPyPI 步骤跳过。
+- 索引登记的文件、大小与 SHA-256（已下载实际文件逐一核对摘要）：TestPyPI `segreport-0.3.0-py3-none-any.whl` 93,117 字节 / `e4747cd562fb099e4bb998731f71a7801f64f0ccfd1f97de32257713591a3e91`，`segreport-0.3.0.tar.gz` 1,673,238 字节 / `4eaf69d3fe16961bdf5b4c83df782c9540235239fad189223699be390885eed0`；PyPI `segreport-0.3.0-py3-none-any.whl` 93,117 字节 / `9026779b657ef7ee6cfaefc55761496932e0ed4583e68ab75d52e242d19f13d1`，`segreport-0.3.0.tar.gz` 1,673,203 字节 / `8eacdc4061065143d2549f06a37182b0b7b2c3f3987b3b24558fcc2babe30740`。两个索引及每次运行分别构建，文件字节不同属正常现象；PyPI 发行元数据列出了 `dicom`、`export`、`dev` 三个 extras，核心依赖未增加。
+- GitHub Release [v0.3.0](https://github.com/Archon033/segreport/releases/tag/v0.3.0) 附件是本地最终构建（与 PyPI 文件不同）：wheel 93,165 字节 / `a11f4b5eb0becb423a07ee63df159b76f9f6dba38c2654e1ae4f5487fcb11173`，sdist 1,673,915 字节 / `00d94850936d222c310eacaee8b1f74d8c987088da1cda139a3befd3366923b5`，已通过 `twine check`。
+- 安装验证：从 TestPyPI 与正式 PyPI 分别下载 wheel，以 `--no-deps` 安装到仓库与 editable 安装之外的独立目标目录（运行依赖取自项目 venv），确认导入的 `segreport.__file__` 在目标目录且版本为 0.3.0。正式 PyPI wheel 运行 `python -m segreport demo --lang zh` 成功；并分别以程序生成的 3D DICOM SEG（0.8×1.2×2.5 mm）运行 `report --lang en --export docx,pdf` 与 `compare --lang zh --export docx,pdf`，四份原生文件均生成。TestPyPI wheel 同样验证了 demo 与中文 DICOM 报告的 DOCX/PDF 导出。这是一份独立安装产物的冒烟，不是在新机器上重新求解全部依赖的测试。
+- 历史：v0.2.2 是首次上传到包索引的版本，0.2.1 及更早版本只发布在 GitHub Releases。v0.2.2 的 PyPI 记录为 wheel 50,895 字节（SHA-256 `1063162701188c4c9d5e2f622e58a34839b17cc283fdeeee314d3c02e6d01cd1`）、sdist 1,527,410 字节（SHA-256 `631844bd12c8647b29f8503fb63d660bdff227faf65e4b39a506454fdebe6bb6`）。已发布的版本号与文件不可覆盖。
+- 发布策略：核心 CLI、配置字段以及 CSV/JSON 契约仍是 0.x 的稳定基线；包在 1.0 前仍可能演进，不兼容改动要提升版本并写入 CHANGELOG。v0.3.0 已完成此前待需求触发的 DICOM SEG 输入与 DOCX/PDF 原生导出；GUI 仍是非目标。
+- 环境说明：正式与 TestPyPI 的仓库环境仍未设置 Required reviewers（可选保护规则），可信发布依靠受保护的 OIDC 身份与环境名；发布时运行日志与索引元数据需以实际记录为准。
 
 ## 发布前在仓库内完成
 
