@@ -4,10 +4,12 @@
 Turn segmentation ground truth (GT) and predictions into a self-contained evaluation report: metrics, confidence intervals, worst-case examples and error analysis.
 
 ## Status
-v0.2.1 contains documentation, report-layout and release-tooling refinements; no metric or CLI semantics changed. The package is still pre-1.0; the public CLI, configuration fields and output schemas may evolve.
+v0.2.2 updates the roadmap and scope documentation; runtime behaviour is unchanged from 0.2.1. The package is still pre-1.0; the public CLI, configuration fields and output schemas may evolve. The core evaluation CLI and CSV/JSON contracts are the basis for the first 0.x PyPI release.
 
 ## Non-goals
-No training/inference inside the package, no LLM integration, no multi-model comparison beyond paired A/B. No DICOM, GeoTIFF, detection/classification metrics, DOCX/PDF export, GUI or web front-end. No resampling, registration or orientation correction. The Kvasir-SEG example trains models with PyTorch in `examples/` only; PyTorch is not a package dependency.
+No training/inference inside the package, no LLM integration, no multi-model comparison beyond paired A/B. The evaluation target is a segmentation label mask, not boxes, class scores or geospatial map products: detection/classification metrics and GeoTIFF/remote-sensing adapters are out of scope. No desktop GUI or web application; the CLI and the self-contained HTML report are the interface. No resampling, registration or orientation correction. The Kvasir-SEG example trains models with PyTorch in `examples/` only; PyTorch is not a package dependency.
+
+DICOM input and native DOCX/PDF export are deliberately not current features; unlike the non-goals above, they are deferred candidates with explicit entry conditions in [`docs/BACKLOG.md`](BACKLOG.md). Current inputs remain PNG and NIfTI, and current document outputs remain HTML plus CSV/JSON.
 
 ## Data flow
 CLI -> config validation -> case discovery/pairing -> per-case loading (PNG/NIfTI) -> per-label binary masks -> metrics -> analysis -> charts/overlays -> HTML + CSV/JSON.

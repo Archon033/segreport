@@ -4,10 +4,10 @@
 
 ## 当前状态
 
-- v0.2.1 只发布在 GitHub Releases；**没有上传到 PyPI 或 TestPyPI**。
+- v0.2.2 已发布在 GitHub Releases；**没有上传到 PyPI 或 TestPyPI**。
 - `.github/workflows/publish.yml` 已准备好，但真实上传取决于下面的账号配置，尚未实际执行。
 - 包名 `segreport` 在编写本文时查询 PyPI 与 TestPyPI 均为未发布（HTTP 404）。名称在首次成功上传时才被占用。
-- 只有接口、配置字段与输出格式基本稳定后才建议正式上传；当前是 0.2.x，仍可能改动。
+- 发布策略：核心 CLI、配置字段以及 CSV/JSON 契约作为首个 0.x PyPI 版本的基线；包在 1.0 前仍可能演进，不兼容改动要提升版本并写入 CHANGELOG。DICOM 输入、DOCX/PDF 原生导出与 GUI 都不是首发的前置条件，前两者是待具体需求触发的候选，GUI 是非目标。
 
 ## 发布前在仓库内完成
 

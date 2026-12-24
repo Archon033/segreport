@@ -4,7 +4,7 @@
 
 很多评测脚本只给出一个平均 Dice。`segreport` 面向训练之后的环节：显式处理边界情况（空真值、空预测、ignore 标签、配对缺失），用案例级 bootstrap 量化不确定性，并把需要优先排查的错误案例做成可离线打开的画廊，方便贴在 PR 或论文附录里。
 
-> 状态：v0.2.1，尚未发布到 PyPI，目前从源码安装。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
+> 状态：v0.2.2（pre-1.0）。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
 
 ![论文风格的中文 2D 评测报告](docs/screenshots/report_2d.png)
 
@@ -226,7 +226,7 @@ tests/              106 个 pytest 测试
 
 ## 路线图
 
-各版本变化记录在 [`CHANGELOG.md`](CHANGELOG.md)；尚未排期的方向列在 [`docs/BACKLOG.md`](docs/BACKLOG.md)。
+各版本变化记录在 [`CHANGELOG.md`](CHANGELOG.md)；正在考虑的方向及其进入条件列在 [`docs/BACKLOG.md`](docs/BACKLOG.md)。
 
 ## 许可证
 

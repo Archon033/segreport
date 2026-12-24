@@ -6,7 +6,7 @@ Most evaluation scripts stop at a mean Dice. `segreport` is a small CLI for the 
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
-> Status: v0.2.1. The package is not on PyPI yet; install from source for now. Demo data is synthetic (predictions are controlled perturbations of the ground truth), not model output.
+> Status: v0.2.2 (pre-1.0). Demo data is synthetic (predictions are controlled perturbations of the ground truth), not model output.
 
 ![2D evaluation report in the paper-style layout](docs/screenshots/report_2d_en.png)
 
@@ -228,7 +228,7 @@ tests/              106 pytest tests
 
 ## Roadmap
 
-Released changes are recorded in [`CHANGELOG.md`](CHANGELOG.md); directions that are not yet scheduled are listed in [`docs/BACKLOG.md`](docs/BACKLOG.md).
+Released changes are recorded in [`CHANGELOG.md`](CHANGELOG.md); directions under consideration, each with its entry conditions, are listed in [`docs/BACKLOG.md`](docs/BACKLOG.md).
 
 ## License
 

@@ -1,4 +1,4 @@
-# 设计问答与实现说明（segreport v0.2.1）
+# 设计问答与实现说明（segreport v0.2.2）
 
 本文解释 segreport 的设计取舍、指标口径与实现细节，并记录一组可复现的实测结果。量化定义见 [`METRICS.md`](METRICS.md)，真实数据案例见 [`CASE_STUDY_KVASIR.md`](CASE_STUDY_KVASIR.md)，版式规范见 [`STYLE.md`](STYLE.md)。
 
@@ -148,21 +148,21 @@ bootstrap：把这批案例当作一个样本库，有放回地抽出同样多�
 10. **与现成工具的定位差异。** nnU-Net/MONAI 覆盖训练与验证，medpy/surface-distance 是底层距离库，FiftyOne 是较重的通用可视化平台。segreport 只做“训练后评测报告”这一小段：明确空集/ignore 口径、案例级 bootstrap、最差案例叠加图、配对 compare、离线单文件 HTML + CSV/JSON，依赖少、纯命令行、无服务。
 11. **如何保证离线自包含？** 报告只有内联 CSS 与模板，图表为 matplotlib 输出的内联 SVG，叠加图为 base64 内嵌 PNG（同时写入 `overlays/` 目录）；没有 `<script>`、`<link>`、外链字体或图片。测试断言不存在 `<script`、`<link`、`<iframe`、`src="http`、`href="http`（内联 SVG 的 `xmlns` 是命名空间 URI，不发起请求）。
 12. **中英文如何实现？为何图表用英文？** `report/i18n.py` 用 `en`/`zh` 保存全部标题、表头、方法、限制、未定义原因与页脚，模板通过 `t` 取文案；数值与 95% CI 的小数点表示不随语言改变。图表轴名和图例保留英文/符号，因为目标环境不保证安装中文字体，matplotlib 直接写中文可能显示方框；图表以路径嵌入文字轮廓，不依赖查看方字体。
-13. **为什么是这六个指标？会加 clDice、NSD 吗？** 四个重叠指标覆盖重合度、误报与漏检，两个距离指标覆盖边界，每个都能精确手算与测试。clDice/NSD 有额外参数与口径，目前不纳入；新增指标需要同时补定义、测试、汇总、图表和模板。
+13. **为什么是这六个指标？会加 clDice、NSD 吗？** 四个重叠指标覆盖重合度、误报与漏检，两个距离指标覆盖边界，每个都能精确手算与测试。clDice/NSD 有额外参数与口径，目前不纳入，也不在 [`BACKLOG.md`](BACKLOG.md) 的候选之列；新增指标需要同时补定义、测试、汇总、图表和模板。
 14. **如何扩展新格式、新指标或新报告？** 格式：在 `io/` 增加 loader，扩展配对/类型识别与 `load_case` 分派，保持同样的校验原则。指标：在 `metrics.METRIC_KEYS` 加键，`compute_metrics` 返回定义值与未定义原因，`analysis`/`compare` 按同一边界聚合，并同步更新图表、模板、CSV/JSON 列、文档与手算/对拍测试。报告样式已抽成共享 `paper.css`，两种报告使用同一版式。
 
 ## 四、实测记录
 
 环境：Windows、NVIDIA RTX 4070 12GB、Python 3.12、PyTorch 2.11（CUDA 12.8），记录日期 2026-12-24。数值均由仓库内代码生成，可按下文路径复现。
 
-- **测试**：`pytest` 106 项全部通过（约 14.3 秒），含报告版式护栏与配对比较测试。
-- **合成演示**：`segreport demo --out demo_out --lang zh` 约 2.8 秒，生成 `report_2d.html`、`report_3d.html`、`report_compare.html` 以及各自目录的 CSV/JSON/overlays。
+- **测试**：`pytest` 106 项全部通过（本机约 14–18 秒，随负载波动），含报告版式护栏与配对比较测试。
+- **合成演示**：`segreport demo --out demo_out --lang zh` 通常约 3 秒（冷启动或负载高时更久），生成 `report_2d.html`、`report_3d.html`、`report_compare.html` 以及各自目录的 CSV/JSON/overlays。
 - **2D 单报告**：6 案例 × 2 标签，间距 0.25 mm。标签 1 DSC 0.7762（CI 0.4561–0.9694），HD95 均值 2.1174 mm；标签 2 DSC 0.9185（CI 0.7555–1.0）。
 - **3D 单报告**：4 案例 × 1 标签，1×1×2.5 mm；DSC 0.6264，HD95 3.8525 mm（n = 3，空预测案例未定义）。
 - **2D 合成对比**（演示 B 仍是受控扰动，不是模型）：标签 1 DSC：A 0.7762 → B 0.9577，Δ +0.1815，95% CI [−0.0094, +0.5146]，B 更好 3 / A 更好 1 / 持平 2；标签 2 DSC：A 0.9185 → B 0.8738，Δ −0.0447，CI [−0.1341, 0.0]。
 - **Kvasir-SEG 真实数据**（[`examples/kvasir_seg`](../examples/kvasir_seg)，482,737 参数小 U-Net，800/200 单次划分，种子 0；A：BCE 15 epochs；B：BCE + Dice 25 epochs + 翻转/旋转；RTX 4070 上训练 53.07 s / 99.57 s）：200 个测试案例，单位是 256×256 网格像素。DSC：A 0.5491 → B 0.6817，Δ +0.1326，CI [+0.0978, +0.1692]，B/A/平 = 140/57/3；HD95：A 58.1454 → B 59.7378 px，Δ +1.5924，CI [−4.4135, +7.3222]，B/A/平 = 105/91/0（n_pairs = 196）；ASD：Δ −2.5687，CI [−5.3210, +0.0264]。详见 [`CASE_STUDY_KVASIR.md`](CASE_STUDY_KVASIR.md)。
 - **版式检查**：Impeccable `detect` 对合成报告 `report_2d.html`、`report_3d.html`、`report_compare.html` 无警告级发现；各有一条提示级 `em-dash-overuse`，来自复现命令里的 `--` 选项语法。Kvasir 的 `report_a`、`report_b` 与 `compare` 均为 0 条发现。Chromium 实测：1000 px 下四种合成页面的全部表格都在版心内，390 px 下页面本身无横向溢出（只有宽表在带名称的可聚焦滚动容器内滚动，compare 摘要表首列固定）。这些工具检查不替代人工看图表标签、断行与表格对齐。
-- **构建**：`segreport-0.2.1-py3-none-any.whl`（50,956 字节，含 3 个模板文件）与 `segreport-0.2.1.tar.gz`（约 1.5 MB，含 65 个文件：文档、实测截图、示例脚本与测试）。把 wheel 解包到独立目录后以 `python -m segreport demo --out <dir> --lang en` 冒烟成功，生成的单报告有 6 个编号章节、4 张带名称的内联 SVG，对比报告含分组表头。
+- **构建**：`segreport-0.2.2-py3-none-any.whl`（约 50 KB，含 3 个模板文件）与 `segreport-0.2.2.tar.gz`（约 1.5 MB，含 65 个文件：文档、实测截图、示例脚本与测试）。把 wheel 解包到独立目录后以 `python -m segreport demo --out <dir> --lang en` 冒烟成功，生成的单报告有 6 个编号章节、4 张带名称的内联 SVG，对比报告含分组表头。
 
 ## 五、相关文档
 

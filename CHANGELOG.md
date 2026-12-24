@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+- Roadmap and scope: [`docs/BACKLOG.md`](docs/BACKLOG.md) now lists only the directions selected for consideration, each with its scope and entry conditions: a multi-seed/cross-validation and ablation study under `examples/`, DICOM input gated on a concrete dataset, and native DOCX/PDF export gated on a concrete delivery requirement. Detection/classification metrics, GeoTIFF/remote-sensing adapters and GUI/web front-ends are not candidates.
+- Design boundaries: GUI/web applications and geospatial adapters are explicit non-goals; DICOM and DOCX/PDF are recorded as deferred candidates rather than simultaneously listed as non-goals. Release notes state the core CLI and CSV/JSON contracts as the basis for the first 0.x PyPI release.
+- Documentation and metadata: README status, design FAQ, style guide and releasing guide updated for 0.2.2; demos, screenshots and committed Kvasir-SEG reports regenerated at 0.2.2. No runtime code, dependency, CLI, metric, template or output-schema changes; tests remain at 106.
+
 ## 0.2.1
 - Single-report structure: limitations are now the standalone sixth numbered section; methods and reproduce command stay in section 5. Charts put value labels above the upper error-bar cap with headroom; inline SVG ids are unique per figure and each chart carries `role="img"` with a localized `aria-label`.
 - Compare summary: two-level grouped headers (means, paired Δ, better-case counts, not-paired counts) with group rules; data columns and values are unchanged. Numeric cells do not wrap, and the first column stays visible while scrolling on narrow screens.
