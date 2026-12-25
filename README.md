@@ -6,7 +6,7 @@ Most evaluation scripts stop at a mean Dice. `segreport` is a small CLI for the 
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
-> Status: v0.3.0 (pre-1.0), published on PyPI. Demo data is synthetic (predictions are controlled perturbations of the ground truth), not model output.
+> Status: v0.3.1 (pre-1.0), published on PyPI. Demo data is synthetic (predictions are controlled perturbations of the ground truth), not model output.
 
 ![2D evaluation report in the paper-style layout](docs/screenshots/report_2d_en.png)
 
@@ -146,7 +146,7 @@ segreport compare --gt data/gt --pred-a baseline --pred-b candidate --out out_co
 | `report.pdf` / `compare.pdf` | Directly produced PDF (requires `ReportLab` from the `export` extra) with selectable text, embedded font subsets and embedded images. |
 
 - The single report keeps its six numbered sections (summary, charts, worst cases, per-case metrics, methods and reproduction, limitations); `compare` keeps its four sections (paired summary, degradation gallery with A/B side by side, per-case pairs, methods/limitations/reproduction). Wording, numbers, tables and overlays come from the same evaluation bundle as the HTML report.
-- A4 portrait pages are used for narrative; wide tables (per-case tables and the compare summary/pairs tables) use landscape pages. Table headers repeat across pages. DOCX and PDF are not pixel-identical copies of the HTML layout.
+- A4 portrait pages are used for narrative; wide tables (per-case tables and the compare summary/pairs tables) use landscape pages. Table headers repeat across pages. PDF summary groups move as one unit: a label's heading, metrics table and following empty-case note stay together at page breaks, as does a note directly after a compare summary table. This fixes an orphaned note seen in a real multi-label report exported by v0.3.0. DOCX and PDF are not pixel-identical copies of the HTML layout.
 - English PDFs use the DejaVu Serif fonts shipped with matplotlib. Chinese PDFs need a CJK-capable TrueType font: common system fonts are detected automatically, or pass an explicit `--pdf-font PATH`. If no suitable font or glyph coverage is available, export fails with an actionable error and no native file is left behind. DOCX stores Unicode text and sets East Asian fonts for Word; it does not embed fonts.
 - Export support is optional and lazily imported. If a requested backend is missing, the command fails before evaluation and suggests `pip install "segreport[export]"`. `--pdf-font` is only valid together with PDF export. `--export` accepts the comma-separated values `docx` and/or `pdf`.
 - `segreport demo` keeps generating HTML/CSV/JSON only. Native exports do not replace the self-contained HTML; the PDF is a normal PDF with selectable text, not a certified tagged/accessible PDF.
@@ -252,7 +252,7 @@ The layout is a single-column paper/technical report: warm paper background, ser
 
 ```bash
 pip install -e ".[dev]"
-pytest            # 253 tests, no network needed
+pytest            # 254 tests, no network needed
 python -m build   # sdist + wheel in dist/
 ```
 
@@ -270,7 +270,7 @@ src/segreport/
   report/           i18n, charts, render, compare render, demo, optional DOCX/PDF export backends, HTML templates and shared paper.css
 examples/kvasir_seg/  Kvasir-SEG real case study: download, train, predict, evaluate, results/
 docs/               DESIGN.md, METRICS.md, STYLE.md, CASE_STUDY_KVASIR.md, DESIGN_FAQ.md, RELEASING.md, BACKLOG.md
-tests/              253 pytest tests
+tests/              254 pytest tests
 ```
 
 ## Documentation

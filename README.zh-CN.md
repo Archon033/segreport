@@ -4,7 +4,7 @@
 
 很多评测脚本只给出一个平均 Dice。`segreport` 面向训练之后的环节：显式处理边界情况（空真值、空预测、ignore 标签、配对缺失），用案例级 bootstrap 量化不确定性，并把需要优先排查的错误案例做成可离线打开的画廊，方便贴在 PR 或论文附录里。
 
-> 状态：v0.3.0（pre-1.0），已发布到 PyPI。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
+> 状态：v0.3.1（pre-1.0），已发布到 PyPI。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
 
 ![论文风格的中文 2D 评测报告](docs/screenshots/report_2d.png)
 
@@ -153,7 +153,7 @@ segreport compare --gt data/gt --pred-a baseline --pred-b candidate --out out_co
 | `report.pdf` / `compare.pdf` | 直接生成的 PDF（需要 `export` 可选依赖中的 `ReportLab`），文本可选择复制、子集嵌入字体与图片。 |
 
 - 单报告保持六个编号章节（摘要、图表、最差案例、逐例指标、方法与复现、局限）；`compare` 保持四个章节（配对摘要、并排 A/B 的退化画廊、逐例配对、方法/局限/复现）。文字、数字、表格与叠加图都与 HTML 报告来自同一份评测数据。
-- 叙述部分用 A4 纵向，宽表（逐例表及对比摘要/配对表）用横向页。表头跨页重复。DOCX 与 PDF 不是 HTML 排版的逐像素复制品。
+- 叙述部分用 A4 纵向，宽表（逐例表及对比摘要/配对表）用横向页。表头跨页重复。- PDF 摘要按组保持完整：每个标签的标题、指标表与紧随其后的空案例说明在分页时一起移动；对比摘要表后紧跟的说明同理。这修复了真实多标签报告在 v0.3.0 中出现的说明孤儿页。 DOCX 与 PDF 不是 HTML 排版的逐像素复制品。
 - 英文 PDF 使用 matplotlib 随依赖附带的 DejaVu Serif 字体。中文 PDF 需要支持中日韩的 TrueType 字体：自动探测常见系统字体，或显式传入 `--pdf-font 路径`。若缺少合适字体或字形覆盖不足，导出会给出可操作的错误，不留下半成品原生文件。DOCX 以 Unicode 保存文本并设置东亚字体供 Word 排版，不嵌入字体。
 - 导出是可选且延迟导入的。请求的后端不可用时，命令在开始评测前失败，并提示 `pip install "segreport[export]"`。`--pdf-font` 只能与 PDF 导出一起使用。`--export` 接受逗号分隔的 `docx` 和/或 `pdf`。
 - `segreport demo` 仍只生成 HTML/CSV/JSON。原生导出不取代自包含 HTML；PDF 是普通 PDF，不宣称是经过认证的 tagged / 无障碍 PDF。
@@ -259,7 +259,7 @@ B 在那一次运行中的重叠指标明显更好（DSC、IoU、Recall、Precis
 
 ```bash
 pip install -e ".[dev]"
-pytest            # 253 个测试，无需联网
+pytest            # 254 个测试，无需联网
 python -m build   # 在 dist/ 生成 sdist 与 wheel
 ```
 
@@ -277,7 +277,7 @@ src/segreport/
   report/           i18n、图表、渲染、演示、可选 DOCX/PDF 导出后端、HTML 模板（含 compare 渲染与共享样式）
 examples/kvasir_seg/  Kvasir-SEG 真实案例：下载、训练、预测、评测脚本与 results/
 docs/               DESIGN.md、METRICS.md、STYLE.md、CASE_STUDY_KVASIR.md、DESIGN_FAQ.md、RELEASING.md、BACKLOG.md
-tests/              253 个 pytest 测试
+tests/              254 个 pytest 测试
 ```
 
 ## 文档

@@ -1,4 +1,4 @@
-# 设计问答与实现说明（segreport v0.3.0）
+# 设计问答与实现说明（segreport v0.3.1）
 
 本文解释 segreport 的设计取舍、指标口径与实现细节，并记录一组可复现的实测结果。量化定义见 [`METRICS.md`](METRICS.md)，真实数据案例见 [`CASE_STUDY_KVASIR.md`](CASE_STUDY_KVASIR.md)，版式规范见 [`STYLE.md`](STYLE.md)。
 
@@ -163,9 +163,10 @@ bootstrap：把这批案例当作一个样本库，有放回地抽出同样多�
 
 ## 四、实测记录
 
-环境：Windows、NVIDIA RTX 4070 12GB、Python 3.12、PyTorch 2.11（CUDA 12.8），记录日期 2026-12-24。数值均由仓库内代码生成，可按下文路径复现。
+环境：Windows、NVIDIA RTX 4070 12GB、Python 3.12、PyTorch 2.11（CUDA 12.8）；证据研究记录于 2026-12-24，真实试用与 0.3.1 记录于 2026-12-25。数值均由仓库内代码生成，可按下文路径复现。
 
-- **测试**：`pytest` 253 项全部通过（Windows 本机约 35 秒，随负载波动），含报告版式护栏、DICOM 严格几何、证据研究脚本自检与原生导出回读测试（其中 DOCX/PDF 集成与结构测试 75 项；另有 `examples/kvasir_seg/tests` 的 8 项研究自检不在默认 `pytest` 收集范围内）。
+- **v0.3.1 修复与真实试用**：用正式 PyPI 0.3.0 完整安装后复跑真实 Kvasir 200 例（报告与配对比较、中英文、DOCX/PDF），汇总、逐例数值与历史同配置结果一致；另从公开 IDC 取 6 个 CC BY 真实 DICOM SEG，其中 3 个被正确读取并与独立 pydicom 参考逐体素及几何一致，另 3 个因稀疏、段重叠或 FRACTIONAL 被按契约明确拒绝并退出 1。真实四标签 HCC 报告暴露出 0.3.0 PDF 将最后一个标签的说明单独排到下一页；0.3.1 把标题、表和紧随的说明同组，原始输出、诊断、独立核验及剩余限制见 [`REAL_WORLD_TRIAL.md`](REAL_WORLD_TRIAL.md)。该轮未完成真实 DOCX 的 Word 渲染复查；不改变 DICOM 支持范围。
+- **测试**：`pytest` 254 项全部通过（Windows 本机约 35 秒，随负载波动），含报告版式护栏、DICOM 严格几何、证据研究脚本自检与原生导出回读测试（其中 DOCX/PDF 集成与结构测试 76 项：根集成 38、DOCX 16、PDF 22；另有 `examples/kvasir_seg/tests` 的 8 项研究自检不在默认 `pytest` 收集范围内）。
 - **合成演示**：`segreport demo --out demo_out --lang zh` 通常约 3 秒（冷启动或负载高时更久），生成 `report_2d.html`、`report_3d.html`、`report_compare.html` 以及各自目录的 CSV/JSON/overlays。
 - **2D 单报告**：6 案例 × 2 标签，间距 0.25 mm。标签 1 DSC 0.7762（CI 0.4561–0.9694），HD95 均值 2.1174 mm；标签 2 DSC 0.9185（CI 0.7555–1.0）。
 - **3D 单报告**：4 案例 × 1 标签，1×1×2.5 mm；DSC 0.6264，HD95 3.8525 mm（n = 3，空预测案例未定义）。

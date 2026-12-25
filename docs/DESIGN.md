@@ -4,7 +4,7 @@
 Turn segmentation ground truth (GT) and predictions into a self-contained evaluation report: metrics, confidence intervals, worst-case examples and error analysis.
 
 ## Status
-v0.3.0 is the current release on top of v0.2.2. It strengthens the Kvasir-SEG case study with a multi-seed full factorial and cross-validation, adds optional DICOM SEG input, and adds optional native DOCX/PDF export for single and comparison reports. The package remains pre-1.0, so public CLI, configuration fields and output schemas may still evolve; HTML plus CSV/JSON remain the core contracts of the 0.x releases.
+v0.3.1 is the current release, a patch on top of v0.3.0. It keeps PDF summary notes grouped with their label heading and table at page boundaries, without changing metrics, input contracts or output schemas. v0.3.0 strengthened the Kvasir-SEG case study with a multi-seed full factorial and cross-validation, adds optional DICOM SEG input, and adds optional native DOCX/PDF export for single and comparison reports. The package remains pre-1.0, so public CLI, configuration fields and output schemas may still evolve; HTML plus CSV/JSON remain the core contracts of the 0.x releases.
 
 ## Non-goals
 No training/inference inside the package, no LLM integration, no multi-model comparison beyond paired A/B. The evaluation target is a segmentation label mask, not boxes, class scores or geospatial map products: detection/classification metrics and GeoTIFF/remote-sensing adapters are out of scope. No desktop GUI or web application; the CLI and the self-contained HTML report are the interface. No resampling, registration or orientation correction. The Kvasir-SEG example trains models with PyTorch in `examples/` only; PyTorch is not a package dependency.
