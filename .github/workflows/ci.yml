@@ -108,8 +108,6 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      SMOKE_ROOT: ${{ runner.temp }}/segreport-smoke
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Set up Python
@@ -127,6 +125,8 @@ jobs:
           path: ${{ runner.temp }}/downloaded-dist
       - name: Install wheel with dicom and export extras in a fresh venv
         shell: bash
+        env:
+          SMOKE_ROOT: ${{ runner.temp }}/segreport-smoke
         run: |
           python -m venv "$SMOKE_ROOT/venv"
           source "$SMOKE_ROOT/venv/bin/activate"
