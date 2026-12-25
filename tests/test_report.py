@@ -324,6 +324,16 @@ def test_labels_and_ignore_overlap_error(tmp_path):
         run_report(cfg)
 
 
+@pytest.mark.parametrize('labels', [(0,), (0, 1, 2)])
+def test_zero_label_cannot_be_explicit_foreground(tmp_path, labels):
+    root = tmp_path / 'zero'
+    gt_dir, pred_dir = write_png_pair(root, _masks())
+    out = root / 'out'
+    with pytest.raises(DataValidationError, match='label 0 is background'):
+        run_report(RunConfig(gt_dir=gt_dir, pred_dir=pred_dir, out_dir=out, labels=labels, lang='en'))
+    assert not out.exists()
+
+
 def test_top_k_limits_gallery(tmp_path):
     r = _run(tmp_path / 'topk', top_k=1)
     html = (r['root'] / 'out' / 'report.html').read_text(encoding='utf-8')

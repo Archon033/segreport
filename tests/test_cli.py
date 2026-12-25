@@ -92,6 +92,22 @@ def test_report_missing_input_returns_one(capsys, tmp_path):
     assert not (root / 'out' / 'report.html').exists()
 
 
+@pytest.mark.parametrize('command', ['report', 'compare'])
+def test_zero_label_is_a_data_error_with_no_output(capsys, tmp_path, command):
+    root = tmp_path / command
+    gt_dir, pred_dir = _dataset(root)
+    out = root / 'out'
+    if command == 'report':
+        args = _args(root, gt_dir, pred_dir, out, ('--labels', '0,1'))
+    else:
+        args = ['compare', '--gt', str(gt_dir), '--pred-a', str(pred_dir), '--pred-b', str(pred_dir), '--out', str(out), '--labels', '0,1']
+    rc = main(args)
+    assert rc == 1
+    err = capsys.readouterr().err
+    assert err.startswith('error:') and 'label 0 is background' in err and '--labels' in err
+    assert not out.exists()
+
+
 def test_report_shape_mismatch_returns_one(capsys, tmp_path):
     root = tmp_path / 'shape'
     gt_dir = root / 'gt'

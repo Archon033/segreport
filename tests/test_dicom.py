@@ -415,6 +415,63 @@ def test_read_3d_with_rotated_orientation_projects_positions_onto_normal(tmp_pat
     assert loaded.spacing == pytest.approx((0.7, 1.3, 2.0))
 
 
+def test_read_3d_with_oblique_regular_stack_is_accepted(tmp_path):
+    # Row along x, column tilted in y/z: normal = (0, -0.6, 0.8).
+    iop = (1.0, 0.0, 0.0, 0.0, 0.8, 0.6)
+    mask = np.zeros((6, 7, 3), dtype=np.int64)
+    mask[1:4, 2:5, :] = 1
+    path = tmp_path / 'oblique_regular.dcm'
+    _write_mask_seg(path, mask, spacing=(0.7, 1.3, 2.5), origin=(1.0, 2.0, 3.0), iop=iop)
+    loaded = load_dicom_mask(path)
+    assert loaded.data.tolist() == mask.tolist()
+    assert loaded.orientation == pytest.approx((0.0, -0.6, 0.8), abs=1e-12)
+    assert loaded.spacing == pytest.approx((0.7, 1.3, 2.5))
+    assert loaded.positions == pytest.approx(tuple(1.2 + 2.5 * k for k in range(3)), abs=1e-12)
+
+
+@pytest.mark.parametrize(
+    ('positions', 'labels', 'iop', 'fragments'),
+    [
+        # Projected gaps look uniform and the in-plane component grows with each slice.
+        ([(0.0, 0.0, 0.0), (1.0, 0.0, 2.0), (2.0, 0.0, 4.0)], (1,), IOP_AXIAL,
+         ('in-plane', 'slice level 1', 'row 1', 'column 0', 'tilted or sheared')),
+        # Every segment on a level shares the shifted origin, so only the cross-level check can catch it.
+        ([(0.0, 0.0, 0.0), (0.0, 3.0, 2.0), (0.0, 6.0, 4.0)], (1, 2), IOP_AXIAL,
+         ('in-plane', 'slice level 1', 'row 0', 'column 3', 'tilted or sheared')),
+        # Oblique normal (0, -0.6, 0.8): lateral drift along the row direction leaves projected positions unchanged.
+        ([(0.0, 0.0, 0.0), (0.4, -1.5, 2.0), (0.8, -3.0, 4.0)], (1,), (1.0, 0.0, 0.0, 0.0, 0.8, 0.6),
+         ('in-plane', 'slice level 1', 'row 0.4', 'tilted or sheared')),
+    ],
+    ids=['axial-shear', 'axial-uniform-shift-multisegment', 'oblique-lateral-drift'],
+)
+def test_slice_origins_that_drift_in_plane_are_rejected(tmp_path, positions, labels, iop, fragments):
+    mask = np.zeros((7, 8, 3), dtype=np.int64)
+    mask[1:4, 1:4, :] = 1
+    if 2 in labels:
+        mask[4:7, 5:8, :] = 2
+    frames = _frames_for(mask, positions, iop=iop, segments=list(labels))
+    path = tmp_path / 'in_plane_drift.dcm'
+    _make_seg(path, frames, spacing=(1.0, 1.0), iop=iop)
+    with pytest.raises(DataValidationError) as exc:
+        load_dicom_mask(path)
+    msg = str(exc.value)
+    assert str(path) in msg and all(fragment in msg for fragment in fragments)
+
+
+def test_tiny_in_plane_rounding_within_tolerance_is_still_accepted(tmp_path):
+    mask = np.zeros((6, 7, 3), dtype=np.int64)
+    mask[1:4, 2:5, :] = 1
+    # 0.0004 mm of rounding drift is well inside the declared 0.001 mm position tolerance.
+    positions = [(0.0, 0.0, 0.0), (0.0004, 0.0, 2.0), (-0.0004, 0.0, 4.0)]
+    frames = _frames_for(mask, positions)
+    path = tmp_path / 'rounding.dcm'
+    _make_seg(path, frames, spacing=(1.0, 1.0))
+    loaded = load_dicom_mask(path)
+    assert loaded.data.tolist() == mask.tolist()
+    assert loaded.spacing == pytest.approx((1.0, 1.0, 2.0))
+    assert loaded.positions == pytest.approx((0.0, 2.0, 4.0))
+
+
 def test_read_per_frame_geometry_only(tmp_path):
     mask = np.zeros((5, 6, 2), dtype=np.int64)
     mask[1:4, 2:5, 0] = 1

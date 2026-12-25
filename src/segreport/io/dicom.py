@@ -374,6 +374,24 @@ def _parse_seg(ds: Any, path: Path, pydicom: Any) -> DicomMask:
     level_coords = [float(np.mean([coords[fi] for fi in level])) for level in levels]
     num_levels = len(levels)
 
+    # For a regular stack every slice origin must advance purely along the slice
+    # normal. Projected positions alone cannot see an in-plane drift: a sheared
+    # stack can have perfectly uniform projected gaps while its physical slice
+    # spacing (and therefore distances in mm) is larger. Reject any in-plane
+    # displacement relative to the first level before inspecting or decoding pixels.
+    base_ipp = ipps[levels[0][0]]
+    for li in range(1, num_levels):
+        shift = ipps[levels[li][0]] - base_ipp
+        in_row = float(np.dot(shift, row_dirs[0]))
+        in_col = float(np.dot(shift, col_dirs[0]))
+        if abs(in_row) > POSITION_ATOL or abs(in_col) > POSITION_ATOL:
+            raise _fail(
+                path,
+                f'slice level {li} (position {level_coords[li]:.6g} mm) is displaced in-plane relative to the first '
+                f'slice level by (row {in_row:.6g} mm, column {in_col:.6g} mm); slice origins must advance purely '
+                f'along the slice normal, so tilted or sheared stacks are rejected (position tolerance {POSITION_ATOL} mm)',
+            )
+
     level_seen: list[dict[int, int]] = []
     for li, level in enumerate(levels):
         seen: dict[int, int] = {}

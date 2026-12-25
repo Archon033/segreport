@@ -283,6 +283,15 @@ def test_compare_auto_labels_union_ignore_and_declared_labels_error(tmp_path):
     assert 'not declared' in str(exc.value) and 'pred-b' in str(exc.value) and '[2]' in str(exc.value)
 
 
+@pytest.mark.parametrize('labels', [(0,), (0, 1, 2)])
+def test_compare_zero_label_cannot_be_explicit_foreground(tmp_path, labels):
+    gt_dir, a_dir, b_dir = _png_triplet(tmp_path / 'data', _basic_cases())
+    out = tmp_path / 'out'
+    with pytest.raises(DataValidationError, match='label 0 is background'):
+        _compare(tmp_path, gt_dir, a_dir, b_dir, out_dir=out, labels=labels)
+    assert not out.exists()
+
+
 def test_compare_rejects_missing_case_in_candidate(tmp_path):
     gt_dir, a_dir, b_dir = _png_triplet(tmp_path / 'data', _basic_cases())
     (b_dir / 'case_under.png').unlink()

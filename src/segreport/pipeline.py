@@ -36,6 +36,8 @@ def _validate_config(config: RunConfig) -> None:
     if config.labels is not None:
         if len(config.labels) == 0:
             raise DataValidationError('labels list is empty')
+        if any(int(v) == 0 for v in config.labels):
+            raise DataValidationError('label 0 is background and cannot be evaluated as a foreground label; omit 0 from --labels')
         overlap = sorted(set(int(v) for v in config.labels) & set(int(v) for v in config.ignore_labels))
         if overlap:
             raise DataValidationError(f'labels and ignore labels overlap: {overlap}')
