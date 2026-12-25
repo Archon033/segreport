@@ -48,7 +48,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $target = 'C:\Windows\Fonts\Deng.ttf'
+          $target = 'C:\Windows\Fonts\DroidSansFallbackFull.ttf'
           if (Test-Path $target) { Write-Host "Existing CJK font: $target"; exit 0 }
           $ProgressPreference = 'SilentlyContinue'
           $font = Join-Path $env:RUNNER_TEMP 'DroidSansFallbackFull.ttf'
@@ -57,7 +57,7 @@ jobs:
           $actual = (Get-FileHash -Algorithm SHA256 -Path $font).Hash.ToLowerInvariant()
           if ($actual -ne '2392015530438bafc48edfc4aee6d9de2387f627a6134d8ab3dfcc99d21c8240') { throw "Unexpected CJK font SHA256: $actual" }
           Copy-Item -Path $font -Destination $target -Force
-          Write-Host "Installed verified DroidSansFallbackFull for the PDF test resolver at $target"
+          Write-Host "Installed verified DroidSansFallbackFull as a Windows PDF fallback at $target"
       - name: Install verified CJK fallback for PDF export tests (macOS)
         if: runner.os == 'macOS'
         shell: bash

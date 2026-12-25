@@ -42,6 +42,9 @@ CJK_FONT_CANDIDATES: tuple[tuple[str, str | None], ...] = (
     ('C:/Windows/Fonts/NotoSerifSC-VF.ttf', None),
     ('C:/Windows/Fonts/NotoSansSC-VF.ttf', None),
     ('C:/Windows/Fonts/simhei.ttf', None),
+    # CJK-only fallback used by the Windows CI runner when DengXian is absent;
+    # DejaVu supplies Latin, digits and symbols it lacks.
+    ('C:/Windows/Fonts/DroidSansFallbackFull.ttf', None),
     # Linux distributions / CI images.
     ('/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf', None),
     ('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttf', None),

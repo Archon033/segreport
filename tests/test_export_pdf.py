@@ -499,8 +499,11 @@ def test_handmade_pdf_structure_metadata_text_and_footer(lang):
     assert all(embedded for _, embedded in fonts_found), fonts_found
     names = [n for n, _ in fonts_found]
     assert not any('Helvetica' in n for n in names), names
-    assert any('DejaVuSerif' in n for n in names)
-    if lang == 'zh':
+    if lang == 'en':
+        assert any('DejaVuSerif' in n for n in names)
+    else:
+        # A full-coverage CJK face (macOS Arial Unicode) can render every
+        # character alone, so DejaVu is a fallback here, not a requirement.
         assert any('DejaVu' not in n for n in names), names
 
 
