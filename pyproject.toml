@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77", "wheel"]
+requires = ["setuptools>=84.2.1", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -23,18 +23,18 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Image Processing",
 ]
 dependencies = [
-  "numpy>=1.24",
-  "scipy>=1.10",
-  "nibabel>=5.0",
-  "Pillow>=9.0",
-  "Jinja2>=3.1",
-  "matplotlib>=3.7",
+  "numpy>=2.2.6",
+  "scipy>=1.15.3",
+  "nibabel>=5.4.2",
+  "Pillow>=12.3.0",
+  "Jinja2>=3.1.6",
+  "matplotlib>=3.10.9",
 ]
 
 [project.optional-dependencies]
-dicom = ["pydicom>=2.4"]
-export = ["python-docx>=1.1", "reportlab>=4.0"]
-dev = ["pytest>=8.0", "build>=1.0", "setuptools>=77", "wheel>=0.40", "pydicom>=2.4", "python-docx>=1.1", "reportlab>=4.0", "pypdf>=4.0"]
+dicom = ["pydicom>=3.0.2"]
+export = ["python-docx>=1.2.0", "reportlab>=5.2.0"]
+dev = ["pytest>=9.2.0", "build>=1.6.1", "setuptools>=84.2.1", "wheel>=0.48.0", "pydicom>=3.0.2", "python-docx>=1.2.0", "reportlab>=5.2.0", "pypdf>=7.4.2"]
 
 [project.scripts]
 segreport = "segreport.cli:main"
