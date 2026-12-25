@@ -6,7 +6,7 @@ Most evaluation scripts stop at a mean Dice. `segreport` is a small CLI for the 
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue) ![License](https://img.shields.io/badge/license-MIT-green)
 
-> Status: v0.3.1 (pre-1.0), published on PyPI. Demo data is synthetic (predictions are controlled perturbations of the ground truth), not model output.
+> Status: v0.3.2 (pre-1.0), published on PyPI. Demo data is synthetic (predictions are controlled perturbations of the ground truth), not model output.
 
 ![2D evaluation report in the paper-style layout](docs/screenshots/report_2d_en.png)
 
@@ -97,10 +97,10 @@ segreport report \\
 - **One modality per run**: all masks are PNG, all are NIfTI or all are DICOM SEG; mixing is rejected.
 - **PNG masks**: 2D single-channel integer images (modes `1`, `L`, `I`, `I;16`, `P`). RGB / RGBA files are rejected. Labels 0..65535 are supported; use NIfTI for larger label ids.
 - **NIfTI masks**: strictly 3D, integer dtype. Spacing is read from the header and must agree between GT and pred (relative tolerance 0.1%). Orientation/affine differences are reported as warnings; nothing is resampled.
-- **DICOM SEG masks** (optional `dicom` extra, requires `pydicom`): `.dcm` files that are DICOM Segmentation Storage objects with segmentation type `BINARY`, modality `SEG` and native (uncompressed) pixel data. Fractional/probability maps, compressed or encapsulated pixels, RTSTRUCT and other SOP classes are rejected. A single frame is evaluated as 2D; multiple frames must form a complete, regularly spaced stack that is rebuilt into a volume along the slice normal. Each label is the integer `SegmentNumber`; segment text is not used for label mapping. Pixel spacing, direction and slice positions come from the DICOM geometry in millimetres; overlapping segments, missing frames or irregular spacing are errors. GT and pred (and A/B in compare) must have identical shape, spacing, orientation, origin and slice positions; there is no resampling or reorientation.
+- **DICOM SEG masks** (optional `dicom` extra, requires `pydicom`): `.dcm` files that are DICOM Segmentation Storage objects with segmentation type `BINARY`, modality `SEG` and native (uncompressed) pixel data. Fractional/probability maps, compressed or encapsulated pixels, RTSTRUCT and other SOP classes are rejected. A single frame is evaluated as 2D; multiple frames must form a complete, regularly spaced stack that is rebuilt into a volume along the slice normal. Each label is the integer `SegmentNumber`; segment text is not used for label mapping. Pixel spacing, direction and slice positions come from the DICOM geometry in millimetres; overlapping segments, missing frames or irregular spacing are errors. GT and pred (and A/B in compare) must have identical shape, spacing, orientation, origin and slice positions; there is no resampling or reorientation. Slice origins must advance purely along the slice normal: in-plane drift between levels (tilted or sheared stacks) is rejected.
 - **2D spacing**: `--spacing row,col` in millimetres. If omitted, 1x1 pixel is assumed and the report says so (distances are then in pixels). `--spacing` is rejected for NIfTI and DICOM SEG runs.
 - **Images** (optional): only for 2D PNG runs; RGB or RGBA images with the same height x width as the masks, converted to RGB for the overlay background. Every case needs an image.
-- **Labels**: `--labels` selects foreground label ids (comma-separated). Without it, labels are auto-detected as the union of non-zero, non-ignored values in GT and predictions. Values outside `--labels` are an error, not silently ignored.
+- **Labels**: `--labels` selects foreground label ids (comma-separated). Without it, labels are auto-detected as the union of non-zero, non-ignored values in GT and predictions. Values outside `--labels` are an error, not silently ignored. Label 0 is background and may not be listed in `--labels`.
 - **`--ignore`**: labels removed (treated as background) before any metric is computed.
 
 ### CLI
@@ -239,10 +239,10 @@ The layout is a single-column paper/technical report: warm paper background, ser
 
 ## Limitations
 
-- No resampling, registration, or orientation correction. Shape mismatch or spacing mismatch is an error. NIfTI affine/orientation differences are warnings only; for DICOM SEG, spacing, direction, origin and slice-position differences are errors. A 3D DICOM stack must be a regular grid along the slice normal; tilted or sheared volumes are not modelled.
+- No resampling, registration, or orientation correction. Shape mismatch or spacing mismatch is an error. NIfTI affine/orientation differences are warnings only; for DICOM SEG, spacing, direction, origin and slice-position differences are errors. A 3D DICOM stack must be a regular grid along the slice normal; tilted or sheared stacks, including in-plane drift of slice origins, are rejected.
 - No model inference; predictions are evaluated exactly as provided.
 - 2D PNG spacing is a user input; without `--spacing` it is assumed to be 1x1 pixel and flagged.
-- DICOM support is a narrow reader for segmentation masks, not a general DICOM viewer, PACS client or converter. It has been verified on synthetic SEG objects; vendor-specific clinical variants were not tested.
+- DICOM support is a narrow reader for segmentation masks, not a general DICOM viewer, PACS client or converter. It has been checked on programmatically generated objects and three accepted small public research objects from IDC (a four-segment HCC stack, a single-segment mediastinal stack and an oblique brain stack). Three other IDC objects were rejected by contract (sparse segment extents, overlapping segments and FRACTIONAL type). Those six files were selected for small size, not sampled at random, and were research exports rather than hospital PACS/vendor output; real-vendor, compressed, large-volume and clinical validation remain untested. See [`docs/REAL_WORLD_TRIAL.md`](docs/REAL_WORLD_TRIAL.md).
 - HD95/ASD follow the surface convention above; other tools (e.g. DeepMind surface-distance or medpy) may differ, especially on one-voxel-thick structures.
 - 3D overlays show a single slice; the gallery is for triage, not a full 3D viewer.
 - The paired CI in compare mode only describes the evaluated pairs. If undefinedness differs between A and B (for example a candidate predicts empty masks more often), the paired mean covers only cases where both values exist; read it together with the undefined counts.
@@ -252,7 +252,7 @@ The layout is a single-column paper/technical report: warm paper background, ser
 
 ```bash
 pip install -e ".[dev]"
-pytest            # 254 tests, no network needed
+pytest            # 265 tests, no network needed
 python -m build   # sdist + wheel in dist/
 ```
 
@@ -270,7 +270,7 @@ src/segreport/
   report/           i18n, charts, render, compare render, demo, optional DOCX/PDF export backends, HTML templates and shared paper.css
 examples/kvasir_seg/  Kvasir-SEG real case study: download, train, predict, evaluate, results/
 docs/               DESIGN.md, METRICS.md, STYLE.md, CASE_STUDY_KVASIR.md, DESIGN_FAQ.md, RELEASING.md, BACKLOG.md
-tests/              254 pytest tests
+tests/              265 pytest tests
 ```
 
 ## Documentation
