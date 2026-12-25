@@ -4,6 +4,24 @@
 
 ## 当前状态
 
+当前版本：**v0.3.1（2026-12-25 已发布）**。这是 PDF 多标签摘要分页的补丁版，内容与实测范围见 [`REAL_WORLD_TRIAL.md`](REAL_WORLD_TRIAL.md)。
+
+### v0.3.1（2026-12-25）
+
+- **标签与 CI**：附注标签 `v0.3.1`（tag 对象 `300f46e928ac2d3dec3d79e1ebda63358270a6d4`）指向发布提交 `2bc85edfbf809f9d243bc13bc7983f70215731a2`。该提交的 CI 在 Python 3.11/3.12 上通过：main run [51781868982](https://github.com/Archon033/segreport/actions/runs/51781868982)，tag run [51781888735](https://github.com/Archon033/segreport/actions/runs/51781888735)，修复分支 run [51781882886](https://github.com/Archon033/segreport/actions/runs/51781882886) 也成功。CI 同时构建 sdist/wheel。
+- **正式发布流程**：`.github/workflows/publish.yml` 仍只由 `workflow_dispatch` 手动触发，OIDC Trusted Publishing，无长期 token。先发布到 TestPyPI（2026-12-25T12:03:54Z 触发，run [51782099624](https://github.com/Archon033/segreport/actions/runs/51782099624)，Build + Publish to TestPyPI success，正式 PyPI job skipped），下载并安装该 wheel 实测修复后，再发布正式 PyPI（12:08:04Z 触发，run [51782610598](https://github.com/Archon033/segreport/actions/runs/51782610598)，Build + Publish to PyPI success，TestPyPI job skipped）。两个运行的 `headSha` 均为 `2bc85ed`。
+- **索引文件、大小与 SHA-256**（逐一从索引 JSON 下载并核对，摘要、大小与索引元数据一致）：
+  - TestPyPI：`segreport-0.3.1-py3-none-any.whl` **93,591 字节**，SHA-256 `6776a30c460f24eac39090fe0d46bbafe57f4c5dfb5494c33faa9818a38ef05a`，索引登记上传时间 `2026-12-25T12:04:59.969521Z`；`segreport-0.3.1.tar.gz` **1,684,837 字节**，SHA-256 `442e0f0d8e89c92dc7d22bee62350447fabc92c1ca96ee6a0f52f1de549f4d2a`，上传时间 `12:05:01.297221Z`。
+  - 正式 PyPI：`segreport-0.3.1-py3-none-any.whl` **93,591 字节**，SHA-256 `411b1d7ded13494a26055a7f95f410066d06778aa91806b64737030c569a76e7`，上传时间 `2026-12-25T12:09:19.189090Z`；`segreport-0.3.1.tar.gz` **1,684,850 字节**，SHA-256 `129f186b7086cfcf563765183a2528471fa7f1e31e541fd6600b78c64336f5e9`，上传时间 `12:09:20.620629Z`。
+  - 两个索引的 `/pypi/segreport/0.3.1/json` 返回 HTTP 200、`version=0.3.1`、`requires_python>=3.10`、extras 为 `dicom`、`export`、`dev`；核心 Requires-Dist 仍是 numpy、scipy、nibabel、Pillow、Jinja2、matplotlib，未增加核心依赖。`/simple/segreport/` 在两个索引均列出 0.3.1 的 wheel 与 sdist 及 provenance 链接。每个索引与本地构建各自重建，字节不同属正常。
+- **GitHub Release**：[v0.3.1](https://github.com/Archon033/segreport/releases/tag/v0.3.1)，标题 `segreport v0.3.1`，`publishedAt=2026-12-25T12:13:01Z`，非 draft、非 prerelease。附件是本地最终构建，`twine check` 两项 PASSED：wheel **93,644 字节**，SHA-256 `58e7f215ca454bba360a2bd182a1f751c543d893f784a3fde9527a38d473f234`，34 个成员；sdist **1,685,819 字节**，SHA-256 `a0344dedad86e51fe5ebcc557dfb833c64bab8e5e342ee90b17c1e4c13b1f683`，95 个成员（78 文件、17 目录）。归档中确认存在修复后的 `export_pdf.py`、回归测试与试用记录，版本号一致。GitHub 返回的资产摘要与本地文件一致。
+- **正式产物安装与实测**：对 TestPyPI 和正式 PyPI，各自在全新 venv 中用下载的 wheel 安装 `segreport[dicom,export]` 并解析全部 extras 依赖（本次官方索引较慢，运行依赖经清华 PyPI 镜像安装）；两边 `pip check` 均无损坏依赖，导入路径为各自 venv 的 `site-packages`，版本 0.3.1；pydicom 3.0.2、python-docx 1.2.0、reportlab 5.2.0。
+  - TestPyPI 安装产物：`demo --lang zh`、真实公开 HCC 多标签 DICOM 报告（中英文，`--export docx,pdf`）、真实 Kvasir `report`（英文）与 `compare`（中文，均 DOCX/PDF）均退出 0。
+  - 正式 PyPI 安装产物：`demo --lang zh` 成功；同一真实 HCC 报告中英文、四标签 `compare` 中文，以及真实 Kvasir 四条评测（报告与配对比较、中英文，全部 `--export docx,pdf`）均退出 0，八份原生文件齐全。
+  - **修复实证**：两个索引的安装产物生成 HCC 中英文 PDF 均仍为 16 页；第 2 页含标签 1–3 的标题、表及 3 条说明，第 3 页为标签 4 的标题、表与 1 条说明，页脚显示 0.3.1。正式 PyPI 产物的中文重跑第 3 页已栅格化目检，标签 4 的表与说明同页、无截断；HCC 中文 `compare.pdf` 9 页，标签 4 与排除案例说明仍在同页。TestPyPI 版 HCC DOCX 仍回读 4 条说明且页脚为 0.3.1；官方 wheel 的四份 Kvasir JSON 为 `tool.version=0.3.1`，报告 `summary`/`cases`、对比 `summary`/`pairs`/`degradation_gallery` 与历史同配置记录相等。Kvasir 报告仍 24 页（英文），中文对比仍 16 页，图数与历史一致。真实 DOCX 的 Word 自动目检仍受前述环境限制未完成，无新的人工 Word 渲染结论；PDF 是直接从索引安装产物生成的。
+- **历史版本**：以下为 v0.3.0 及其之前的发布记录，保留原值；已发布版本号与文件不可覆盖。v0.3.1 不改变 DICOM 支持范围、指标口径、CLI、依赖或 DOCX/HTML/CSV/JSON 输出；PyPI 项目页显示的 README 以该次上传的发行元数据为准。
+
+### v0.3.0（历史，2026-12-24）
 - v0.3.0 已发布在 GitHub Releases、正式 PyPI 与 TestPyPI（发布日 2026-12-24）。GitHub tag 为附注标签 `v0.3.0`，指向最终提交 `1ec6ae14923299003b686fbdc23697b04932b43a`；main 与 tag 的 CI run（Python 3.11/3.12）均通过。
 - v0.3.0 的 `.github/workflows/publish.yml` 手动执行记录：TestPyPI run [51545246491](https://github.com/Archon033/segreport/actions/runs/51545246491)（2026-12-24T08:25:45Z 触发，`target=testpypi`，上传于 08:26:36–08:26:37Z）成功；确认后正式 PyPI run [51545513920](https://github.com/Archon033/segreport/actions/runs/51545513920)（08:27:25Z 触发，`target=pypi`，上传于 08:28:21–08:28:22Z）成功。两者均为 OIDC Trusted Publishing，未使用长期 token；TestPyPI 运行时正式发布步骤按预期跳过，正式 PyPI 运行时 TestPyPI 步骤跳过。
 - 索引登记的文件、大小与 SHA-256（已下载实际文件逐一核对摘要）：TestPyPI `segreport-0.3.0-py3-none-any.whl` 93,117 字节 / `e4747cd562fb099e4bb998731f71a7801f64f0ccfd1f97de32257713591a3e91`，`segreport-0.3.0.tar.gz` 1,673,238 字节 / `4eaf69d3fe16961bdf5b4c83df782c9540235239fad189223699be390885eed0`；PyPI `segreport-0.3.0-py3-none-any.whl` 93,117 字节 / `9026779b657ef7ee6cfaefc55761496932e0ed4583e68ab75d52e242d19f13d1`，`segreport-0.3.0.tar.gz` 1,673,203 字节 / `8eacdc4061065143d2549f06a37182b0b7b2c3f3987b3b24558fcc2babe30740`。两个索引及每次运行分别构建，文件字节不同属正常现象；PyPI 发行元数据列出了 `dicom`、`export`、`dev` 三个 extras，核心依赖未增加。
