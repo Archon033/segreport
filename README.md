@@ -286,7 +286,7 @@ pytest            # 266 tests, no network needed
 python -m build   # sdist + wheel in dist/
 ```
 
-CI (`.github/workflows/ci.yml`) runs the full suite on Ubuntu with Python 3.10, 3.11, 3.12 and 3.13, plus Windows and macOS with Python 3.12. A separate job builds the sdist/wheel once, checks metadata with twine, then installs the **built wheel** with `[dicom,export]` in a fresh venv and smoke-tests the CLI, optional imports and native exports. The font used for CJK PDF tests is provisioned on each OS and checksum-pinned where downloaded. GitHub Actions are pinned to commits; Dependabot proposes reviewed updates.
+CI (`.github/workflows/ci.yml`) runs the full suite on Ubuntu with Python 3.10, 3.11, 3.12 and 3.13, plus Windows and macOS with Python 3.12. A separate job builds the sdist/wheel once, checks metadata with twine, then installs the **built wheel** with `[dicom,export]` in a fresh venv and smoke-tests the CLI, optional imports and native exports. The font used for CJK PDF tests is provisioned on each OS and checksum-pinned where downloaded. GitHub Actions are pinned to commits. Dependency upgrades are reviewed manually against every supported Python version; automatic version-update PRs are disabled for now.
 
 ```text
 src/segreport/

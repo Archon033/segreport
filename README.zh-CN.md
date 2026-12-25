@@ -295,7 +295,7 @@ pytest            # 266 个测试，无需联网
 python -m build   # 在 dist/ 生成 sdist 与 wheel
 ```
 
-CI（`.github/workflows/ci.yml`）在 Ubuntu 上用 Python 3.10、3.11、3.12、3.13，以及 Windows、macOS 的 Python 3.12 运行完整测试。独立构建任务只构建一次 sdist/wheel、用 twine 检查元数据，再由新任务把**构建产物 wheel** 连同 `[dicom,export]` 安装进全新 venv，冒烟测试 CLI、可选依赖导入与原生导出。CJK PDF 测试字体会在各系统上提供，下载的字体校验 SHA-256。GitHub Actions 固定到提交；Dependabot 只提出需人工审查的升级 PR。
+CI（`.github/workflows/ci.yml`）在 Ubuntu 上用 Python 3.10、3.11、3.12、3.13，以及 Windows、macOS 的 Python 3.12 运行完整测试。独立构建任务只构建一次 sdist/wheel、用 twine 检查元数据，再由新任务把**构建产物 wheel** 连同 `[dicom,export]` 安装进全新 venv，冒烟测试 CLI、可选依赖导入与原生导出。CJK PDF 测试字体会在各系统上提供，下载的字体校验 SHA-256。GitHub Actions 固定到提交。依赖升级暂不自动开版本更新 PR，由维护者按所有受支持的 Python 版本人工复核。
 
 ```text
 src/segreport/
