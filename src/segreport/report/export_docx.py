@@ -625,7 +625,7 @@ def render_docx(doc: ExportDocument) -> bytes:
         e = make('w:bottom', {'w:val': 'single', 'w:sz': sz, 'w:space': 0, 'w:color': color})
         insert_ordered(borders, e, TCBORDERS_ORDER)
 
-    def add_table_block(block, landscape):
+    def add_table_block(block, landscape, *, keep_next_after=False):
         headers = ['' if h is None else str(h) for h in list(getattr(block, 'headers', []) or [])]
         raw_rows = list(getattr(block, 'rows', []) or [])
         rows = [['' if v is None else str(v) for v in list(r or [])] for r in raw_rows]
@@ -687,6 +687,17 @@ def render_docx(doc: ExportDocument) -> bytes:
                     write_text(p, value, font=SERIF, size=9, color=INK, bold=True)
                 else:
                     write_text(p, value, font=SERIF, size=8.5, color=INK)
+        if bool(getattr(block, 'keep_together', False)):
+            # w:keepNext on a row's paragraphs binds that row to the following row
+            # in Word's layout. Keep every small summary row together; only bind
+            # the final row to the next block when that block is its note. Binding
+            # every last row would chain separate label tables into one unbreakable
+            # run. Ordinary large tables keep their normal pagination.
+            for ri, row in enumerate(table.rows):
+                if ri < len(table.rows) - 1 or keep_next_after:
+                    for cell in row.cells:
+                        for paragraph in cell.paragraphs:
+                            paragraph.paragraph_format.keep_with_next = True
         return table
 
     figure_counter = {'n': 0}
@@ -878,6 +889,16 @@ def render_docx(doc: ExportDocument) -> bytes:
                 wants[i] = False if next_table_landscape is None else next_table_landscape
             else:
                 wants[i] = False if next_table_landscape is None else next_table_landscape
+        # Keep trailing notes/callouts after a landscape table on the same
+        # landscape page(s). The backward pass above only looks at following
+        # tables; without this, the compare summary note starts a new portrait
+        # section and Word renders it alone on an otherwise blank page before
+        # the portrait gallery. Orientation still resets at the next ExportSection.
+        last_table_i = next((i for i in range(len(blocks) - 1, -1, -1)
+                              if is_table_block(blocks[i]) and table_is_usable(blocks[i])), None)
+        if last_table_i is not None:
+            for i in range(last_table_i + 1, len(blocks)):
+                wants[i] = wants[last_table_i]
         plan.append(wants)
 
     def ensure_orientation(want_landscape):
@@ -902,7 +923,9 @@ def render_docx(doc: ExportDocument) -> bytes:
         for bi, block in enumerate(blocks):
             ensure_orientation(wants[bi])
             if isinstance(block, ExportTable):
-                add_table_block(block, wants[bi])
+                following = blocks[bi + 1] if bi + 1 < len(blocks) else None
+                keep_next_after = isinstance(following, ExportParagraph) and getattr(following, 'role', '') == 'note'
+                add_table_block(block, wants[bi], keep_next_after=keep_next_after)
             elif isinstance(block, ExportFigure):
                 add_figure_block(block)
             elif isinstance(block, ExportHeading):

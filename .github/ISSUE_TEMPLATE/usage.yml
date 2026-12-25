@@ -1,0 +1,60 @@
+name: 使用问题或想法
+description: 分享你的分割评测场景、报告使用反馈，或建议一个真正需要的功能
+title: "[Feedback] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢愿意试用。请先移除任何患者信息、医院/设备标识、真实医学影像或可重识别的检查日期。**不要在这里上传真实 DICOM、原始报告截图或预测掩码**；用合成数据或文字描述即可。
+        如果只是想介绍自己的工作和使用目标，也可以直接发到 Discussions，不必填完整表单。
+  - type: textarea
+    id: context
+    attributes:
+      label: 你正在解决什么问题？
+      description: 例如：组会上讲解分割模型失败、论文附录需要可复现误差表、比较两次训练结果。
+      placeholder: 我的真值/预测格式、大概案例数、标签数，以及希望报告帮助你看清什么。
+    validations:
+      required: true
+  - type: dropdown
+    id: input
+    attributes:
+      label: 输入格式
+      options:
+        - PNG
+        - NIfTI
+        - DICOM SEG（原始未压缩 BINARY）
+        - 其他或不确定
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: 你试了什么？结果如何？
+      description: 贴出去敏的命令、版本、操作系统/Python 与观察到的结果。若涉及私有数据，只描述格式和错误，不要附带文件。
+      placeholder: 例如 segreport --version；segreport demo --out demo_out --lang zh；或你的 report/compare 命令。
+    validations:
+      required: true
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: 最符合哪种情况？
+      options:
+        - 不知道从哪里开始 / 安装或演示卡住
+        - 报错或输出不符合预期（请提供可复现步骤）
+        - 成功生成了报告，但有可读性/研究用途的改进建议
+        - 有希望支持的新格式、指标或工作流（不是承诺）
+    validations:
+      required: true
+  - type: textarea
+    id: value
+    attributes:
+      label: 报告里最有用和最没用的部分（可选）
+      description: 例如：置信区间、逐例表、最差案例叠加图、横向页、DOCX/PDF。哪一项让你愿意继续用或放弃？
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 数据隐私确认
+      options:
+        - label: 我已确保内容不含患者、可识别影像或其他敏感/受限数据。
+          required: true

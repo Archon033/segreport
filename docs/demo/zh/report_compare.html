@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分割结果对比报告 — segreport</title>
+<style>
+:root { --paper:#fbfaf7; --ink:#1c1917; --body:#292524; --muted:#57534e; --rule:#d6d3d1; --hair:#e7e2d9; --accent:#8a2f1f; --tint:#f4eee2; --code:#f0ebe1; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin:0; background:var(--paper); color:var(--body); font-family: Georgia, "Times New Roman", "Songti SC", "SimSun", "Noto Serif CJK SC", "Source Han Serif SC", serif; font-size:16px; line-height:1.66; }
+.page { max-width: 1000px; margin: 0 auto; padding: 40px 36px 60px; }
+a { color: var(--accent); }
+.masthead { border-top: 3px solid var(--ink); padding-top: 24px; }
+.doc-line { display:flex; gap: 8px; align-items:baseline; margin: 0 0 18px; font-family: "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.doc-line .brand { color: var(--ink); font-weight: 700; letter-spacing: .14em; }
+h1 { margin: 0 0 6px; font-size: 34px; line-height: 1.22; font-weight: 700; letter-spacing: -0.005em; color: var(--ink); }
+.subtitle { margin: 0 0 18px; font-size: 17px; font-style: italic; color: var(--muted); }
+.metadata { display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 28px; margin: 0; padding: 13px 0 12px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.metadata dt { font-family: "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; font-size: 12px; letter-spacing: .05em; color: var(--muted); font-weight: 600; margin-bottom: 1px; }
+.metadata dd { margin: 0; font-family: Consolas, "Liberation Mono", Menlo, "Courier New", monospace; font-size: 12.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.note { margin: 18px 0 0; padding: 11px 16px; border: 1px solid #c9b89a; background: var(--tint); font-size: 14.5px; }
+.warnings { margin: 14px 0 0; padding: 11px 16px; border: 1px solid #c9a98a; background: #f7efe5; font-size: 13.5px; }
+.warnings-title { margin: 0; font-weight: 700; }
+.warnings ul { margin: 4px 0 0; padding-left: 20px; }
+section { margin-top: 40px; }
+h2 { margin: 0 0 12px; padding-bottom: 5px; border-bottom: 1px solid var(--ink); font-size: 21px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.secno { display:inline-block; min-width: 1.55em; color: var(--accent); font-variant-numeric: tabular-nums; }
+h3 { margin: 24px 0 6px; font-size: 16px; font-weight: 700; color: var(--ink); }
+.count { margin-left: 8px; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); font-size: 13px; }
+table.data { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+table.data th { padding: 7px 10px; text-align: right; font-family: "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; font-size: 11.5px; font-weight: 600; letter-spacing: .02em; white-space: nowrap; border-top: 1.5px solid var(--ink); border-bottom: 1px solid var(--ink); color: var(--ink); }
+table.data td { padding: 6px 10px; text-align: right; border-bottom: 1px solid var(--hair); vertical-align: top; }
+table.data th:first-child, table.data td:first-child { text-align: left; padding-left: 2px; }
+table.data th:last-child, table.data td:last-child { padding-right: 2px; }
+table.data tbody tr:last-child td { border-bottom: 1.5px solid var(--ink); }
+.table-note { margin: 7px 0 0; font-size: 12.5px; color: var(--muted); }
+.table-wrap { overflow-x: auto; scrollbar-width: thin; }
+.table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.table-wrap table { min-width: 560px; }
+table.cases { font-size: 12.5px; }
+table.cases th { font-size: 11px; padding: 6px 4px; }
+table.cases td { padding: 5px 4px; }
+table.cases td:last-child { text-align: left; max-width: 320px; min-width: 190px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.figures { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px 28px; margin-top: 4px; }
+figure { margin: 0; }
+.chart-svg svg { display:block; width:100%; height:auto; }
+figcaption { margin-top: 6px; font-size: 13px; line-height: 1.5; color: #3f3a35; }
+.fig-no { font-weight: 700; color: var(--ink); }
+.gallery { display:grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px 20px; margin-top: 2px; }
+.plate img { display:block; width:100%; height:auto; background:#111827; }
+.plate figcaption { font-size: 12.5px; margin-top: 5px; }
+.overlay-note { color: var(--muted); }
+ol { margin: 6px 0 0; padding-left: 22px; }
+li { margin: 5px 0; }
+pre { margin: 8px 0 0; padding: 12px 15px; background: var(--code); border: 1px solid #ddd4c4; font-family: Consolas, "Liberation Mono", Menlo, "Courier New", monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: #292524; }
+code { font-family: Consolas, "Liberation Mono", Menlo, "Courier New", monospace; }
+.reproduce { margin: 22px 0 0; font-size: 13.5px; }
+footer { margin-top: 46px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--muted); }
+.metadata .wide { grid-column: 1 / -1; }
+@media (min-width: 760px) { .metadata .wide { grid-column: span 2; } }
+@page { size: A4; margin: 16mm 16mm 18mm; }
+@media (max-width: 640px) { .page { padding: 18px 16px 40px; } h1 { font-size: 26px; } .figures { grid-template-columns: 1fr; } section { margin-top: 32px; } .doc-line { letter-spacing: .06em; font-size: 11.5px; } }
+@media print { body { background:#fff; font-size: 10.5pt; } .masthead { padding-top: 0; } .page { max-width: none; padding: 0; } h1 { font-size: 22pt; } section { margin-top: 20px; } h2, h3 { break-after: avoid; } figure, pre, .note, .warnings, tr { break-inside: avoid; } thead { display: table-header-group; } p { orphans: 2; widows: 2; } .gallery { grid-template-columns: repeat(3, 1fr); } .table-wrap { overflow: visible; } table.cases { font-size: 8.5pt; } footer { margin-top: 16px; break-before: avoid; } }
+
+/* Comparison-specific additions; everything else comes from paper.css. */
+table.compare-summary { font-size: 13px; }
+table.compare-summary th { font-size: 11px; padding: 6px 8px; line-height: 1.35; vertical-align: bottom; }
+table.compare-summary td { padding: 6px 7px; white-space: nowrap; }
+table.compare-summary th.group { text-align: center; vertical-align: bottom; font-weight: 700; }
+table.compare-summary th.group-start, table.compare-summary td.group-start { border-left: 1px solid var(--hair); }
+.table-wrap table.compare-summary { min-width: 880px; }
+@media screen and (max-width: 900px) {
+  table.compare-summary thead tr:first-child th:first-child, table.compare-summary tbody td:first-child { position: sticky; left: 0; background: var(--paper); }
+  table.compare-summary thead tr:first-child th:first-child { z-index: 2; }
+  table.compare-summary tbody td:first-child { z-index: 1; }
+}
+table.compare-pairs { font-size: 13px; }
+table.compare-pairs th { font-size: 11px; padding: 6px 8px; }
+table.compare-pairs td { padding: 6px 8px; }
+table.compare-pairs td:last-child { text-align: left; max-width: 320px; min-width: 190px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.gallery-pairs { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 26px 28px; margin-top: 2px; }
+.degrade .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.degrade img { display: block; width: 100%; height: auto; background: #111827; }
+.side-line { margin: 6px 0 0; font-size: 12.5px; line-height: 1.45; font-variant-numeric: tabular-nums; color: var(--body); }
+.side-tag { display: inline-block; min-width: 1.1em; font-family: "Helvetica Neue", Arial, "Microsoft YaHei", sans-serif; font-weight: 700; font-size: 11.5px; letter-spacing: .04em; color: var(--ink); margin-right: 2px; }
+.degrade figcaption { margin-top: 7px; font-size: 12.5px; line-height: 1.55; color: #3f3a35; }
+.degrade figcaption .delta-line { display: inline-block; margin-top: 2px; font-variant-numeric: tabular-nums; color: var(--ink); }
+@media (max-width: 640px) { .gallery-pairs { grid-template-columns: 1fr; gap: 22px; } }
+@media print {
+  .gallery-pairs { grid-template-columns: repeat(2, 1fr); }
+  table.compare-summary thead tr:first-child th:first-child, table.compare-summary tbody td:first-child { position: static; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="masthead">
+  <h1>分割结果对比报告</h1>
+  <p class="subtitle">基线与候选预测在同一真值上的配对比较</p>
+  <div class="doc-line"><span class="brand">segreport</span><span>·</span><span>技术报告</span></div>
+  <dl class="metadata">
+    <div><dt>生成时间（UTC）</dt><dd>2026-12-25T16:40:14+00:00</dd></div>
+    <div><dt>工具版本</dt><dd>0.3.3</dd></div>
+    <div><dt>输入类型</dt><dd>png</dd></div>
+    <div><dt>标签</dt><dd>1, 2</dd></div>
+    <div class="wide"><dt>基线 A（对照）</dt><dd>F:\1\tmp\segreport_release_033\demo_zh\2d\pred</dd></div>
+    <div class="wide"><dt>候选 B</dt><dd>F:\1\tmp\segreport_release_033\demo_zh\2d\pred_b</dd></div>
+    <div class="wide"><dt>间距</dt><dd>0.25 × 0.25 mm</dd></div>
+  </dl>
+  <div class="note" role="note">演示预测 A、B 都是对真值的受控扰动，不是模型输出。B 在缺块、过分割上更接近真值，在平移案例上故意更差，用来同时演示改善与退化。</div>
+  
+</header>
+
+<section id="summary">
+  <h2><span class="secno">1</span>摘要</h2>
+  <p class="muted">Δ = B − A，只在 A、B 均有定义的案例上计算。DSC、IoU、Precision、Recall 越高越好；HD95、ASD 越低越好。ΔHD95 为负表示 B 的边界距离更小。</p>
+  
+  <div class="label-block">
+    <h3>标签 1<span class="count">案例数: 6</span></h3>
+    <div class="table-wrap" role="region" tabindex="0" aria-label="标签 1 · 摘要">
+    <table class="data compare-summary">
+      <thead>
+        <tr class="groups">
+          <th rowspan="2" scope="col">指标</th>
+          <th rowspan="2" scope="col">配对案例数</th>
+          <th colspan="2" class="group group-start" scope="colgroup">均值</th>
+          <th colspan="2" class="group group-start" scope="colgroup">配对差 Δ（B − A）</th>
+          <th colspan="3" class="group group-start" scope="colgroup">更优案例数</th>
+          <th colspan="3" class="group group-start" scope="colgroup">未配对</th>
+        </tr>
+        <tr class="subheads">
+          <th scope="col" class="group-start">基线 A</th>
+          <th scope="col">候选 B</th>
+          <th scope="col" class="group-start">均值</th>
+          <th scope="col">95% CI</th>
+          <th scope="col" class="group-start">B 更好</th>
+          <th scope="col">A 更好</th>
+          <th scope="col">持平</th>
+          <th scope="col" class="group-start">仅 A 有定义</th>
+          <th scope="col">仅 B 有定义</th>
+          <th scope="col">均未定义</th>
+        </tr>
+      </thead>
+      <tbody>
+      
+        <tr><td>DSC</td><td>6</td><td class="group-start">0.7762</td><td>0.9577</td><td class="group-start">+0.1815</td><td>[-0.0094, +0.5146]</td><td class="group-start">3</td><td>1</td><td>2</td><td class="group-start">0</td><td>0</td><td>0</td></tr>
+      
+        <tr><td>IoU</td><td>6</td><td class="group-start">0.7310</td><td>0.9238</td><td class="group-start">+0.1928</td><td>[-0.0142, +0.5254]</td><td class="group-start">3</td><td>1</td><td>2</td><td class="group-start">0</td><td>0</td><td>0</td></tr>
+      
+        <tr><td>Precision</td><td>4</td><td class="group-start">0.9191</td><td>0.9302</td><td class="group-start">+0.0111</td><td>[-0.0445, +0.0777]</td><td class="group-start">1</td><td>1</td><td>2</td><td class="group-start">1</td><td>0</td><td>1</td></tr>
+      
+        <tr><td>Recall</td><td>4</td><td class="group-start">0.9236</td><td>0.9457</td><td class="group-start">+0.0221</td><td>[-0.0297, +0.1109]</td><td class="group-start">1</td><td>1</td><td>2</td><td class="group-start">0</td><td>0</td><td>2</td></tr>
+      
+        <tr><td>HD95</td><td>5</td><td class="group-start">2.1174</td><td>2.5289</td><td class="group-start">+0.4114</td><td>[-0.3820, +1.2325]</td><td class="group-start">1</td><td>2</td><td>2</td><td class="group-start">0</td><td>1</td><td>0</td></tr>
+      
+        <tr><td>ASD</td><td>5</td><td class="group-start">0.8441</td><td>0.8140</td><td class="group-start">-0.0301</td><td>[-0.5853, +0.4985]</td><td class="group-start">2</td><td>1</td><td>2</td><td class="group-start">0</td><td>1</td><td>0</td></tr>
+      
+      </tbody>
+    </table>
+    </div>
+  </div>
+  
+  <div class="label-block">
+    <h3>标签 2<span class="count">案例数: 6</span></h3>
+    <div class="table-wrap" role="region" tabindex="0" aria-label="标签 2 · 摘要">
+    <table class="data compare-summary">
+      <thead>
+        <tr class="groups">
+          <th rowspan="2" scope="col">指标</th>
+          <th rowspan="2" scope="col">配对案例数</th>
+          <th colspan="2" class="group group-start" scope="colgroup">均值</th>
+          <th colspan="2" class="group group-start" scope="colgroup">配对差 Δ（B − A）</th>
+          <th colspan="3" class="group group-start" scope="colgroup">更优案例数</th>
+          <th colspan="3" class="group group-start" scope="colgroup">未配对</th>
+        </tr>
+        <tr class="subheads">
+          <th scope="col" class="group-start">基线 A</th>
+          <th scope="col">候选 B</th>
+          <th scope="col" class="group-start">均值</th>
+          <th scope="col">95% CI</th>
+          <th scope="col" class="group-start">B 更好</th>
+          <th scope="col">A 更好</th>
+          <th scope="col">持平</th>
+          <th scope="col" class="group-start">仅 A 有定义</th>
+          <th scope="col">仅 B 有定义</th>
+          <th scope="col">均未定义</th>
+        </tr>
+      </thead>
+      <tbody>
+      
+        <tr><td>DSC</td><td>6</td><td class="group-start">0.9185</td><td>0.8738</td><td class="group-start">-0.0447</td><td>[-0.1341, 0.0000]</td><td class="group-start">0</td><td>1</td><td>5</td><td class="group-start">0</td><td>0</td><td>0</td></tr>
+      
+        <tr><td>IoU</td><td>6</td><td class="group-start">0.8905</td><td>0.8564</td><td class="group-start">-0.0342</td><td>[-0.1025, 0.0000]</td><td class="group-start">0</td><td>1</td><td>5</td><td class="group-start">0</td><td>0</td><td>0</td></tr>
+      
+        <tr><td>Precision</td><td>4</td><td class="group-start">0.8778</td><td>0.8107</td><td class="group-start">-0.0670</td><td>[-0.2011, 0.0000]</td><td class="group-start">0</td><td>1</td><td>3</td><td class="group-start">0</td><td>0</td><td>2</td></tr>
+      
+        <tr><td>Recall</td><td>4</td><td class="group-start">0.8778</td><td>0.8107</td><td class="group-start">-0.0670</td><td>[-0.2011, 0.0000]</td><td class="group-start">0</td><td>1</td><td>3</td><td class="group-start">0</td><td>0</td><td>2</td></tr>
+      
+        <tr><td>HD95</td><td>6</td><td class="group-start">0.3210</td><td>0.5258</td><td class="group-start">+0.2048</td><td>[0.0000, +0.6145]</td><td class="group-start">0</td><td>1</td><td>5</td><td class="group-start">0</td><td>0</td><td>0</td></tr>
+      
+        <tr><td>ASD</td><td>6</td><td class="group-start">0.1942</td><td>0.2837</td><td class="group-start">+0.0895</td><td>[0.0000, +0.2684]</td><td class="group-start">0</td><td>1</td><td>5</td><td class="group-start">0</td><td>0</td><td>0</td></tr>
+      
+      </tbody>
+    </table>
+    </div>
+  </div>
+  
+  <p class="table-note">右侧三列是未进入该指标配对统计的案例数：仅 A 有定义、仅 B 有定义、两边都未定义。</p>
+</section>
+
+<section id="degradation">
+  <h2><span class="secno">2</span>退化案例（A/B 并排）</h2>
+  <p class="muted">叠加图配色：TP 灰、FP 红、FN 蓝。3D 体积显示最后一轴上错误最多的切片。</p>
+  
+  <h3>标签 1 · ΔDSC 最低（前 3）</h3>
+  
+  <div class="gallery-pairs">
+    
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="data:image/png;base64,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" alt="A: 案例 case_04_shifted / 标签 1"><p class="side-line"><span class="side-tag">A</span> DSC = 0.9083</p></div>
+        <div class="side"><img src="data:image/png;base64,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" alt="B: 案例 case_04_shifted / 标签 1"><p class="side-line"><span class="side-tag">B</span> DSC = 0.8489</p></div>
+      </div>
+      <figcaption><strong>case_04_shifted</strong> · 标签 1<br><span class="delta-line">ΔDSC = -0.0594 (A → B)</span></figcaption>
+    </figure>
+    
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAAEdUlEQVR4nO3dPU4cSBCAUbM3IOMGRJM48f3DTTbpC22AhJBtEMKDh6rvvQNYo+r6ui1+xN39w+M3qPrn1h8AbkkApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTwI1dvv+49UdIu7t/eLz1Z1jok9b6/PfvZ/yzZQIYfJHr4c8JYM9/XfTwAQIYv/e/UsL7CWDJ0r9GDG8TwNrVf0kGrxHA5r3/lRJ+IoDK6r8kg2cCaK3+S8d3FQTQXP2XTjuD9AsQX/2XshlEA7D6v3V6GRR/GM72m0z0BbD673QyT0HoBbD9ZhV9Aaz+h53tT8H+F8D2m143ANtvht0AbL9JdgOw/ebZDcD2m2o3ANtvtt0AbL8JdwOw/ebcDcD2m3Y3ANtv5ukAoBuA69/kuwHYfvNPBwDdAFz/X8Fl8q9Wzw4AugGMvniWuYw9i8EBQDeAuVfOVpeZJzI1AOgGMPSyWe8y8FxGBgDXIgDS5gUw8Z3tuEw7nXkBwBUJgDQBkCYA0gRAmgBIEwBpwwIY92XmoMuoMxoWwPq/17DAGXVGwwKA6xIAaQIgTQCkCYA0AZAmANLmBTDry8w1Z9rpzAsArkgApI0MYNw7G3EGnsvIAKAewMTLZrcz80SmBgD1AIZeOSudsWcxOACoBzD34tnkTD6F2QFAPYDR188CZ/j8xwew4AzmOvMnvyEAqAew4Coa56yY+ZIA1pzHFGfLtPcEsOlUvrizaM6rAlh2Nl/T2TXhbQHsO6Ev5ayb7cIAVp7TV3A2TnVnAFtP64bO0nmuDWDxmf19Z+8kNwew++T+mrN6hssDWH9+n+1sn97d/cPjt4ZZf7jh5s721a+8ALUTvYqTmVXoBXjmKXjDyax+7gXInvH7nd5kii/AM09BefWfpAN4Es/gVFf/iQC6GZz26j8RQDEDq/9MAK0MrP5PBJAowd6/RgDLM7D6bxPAwhgs/fsJYE8J9v4DBDC4Bxv/5wQwqQcbf3UCuLHL9x/W+oYEQFrxp0HhmQBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgG9l/wMdQ9fZ525tKwAAAABJRU5ErkJggg==" alt="A: 案例 case_01_good / 标签 1"><p class="side-line"><span class="side-tag">A</span> DSC = 1.0000</p></div>
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAAEdUlEQVR4nO3dPU4cSBCAUbM3IOMGRJM48f3DTTbpC22AhJBtEMKDh6rvvQNYo+r6ui1+xN39w+M3qPrn1h8AbkkApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTwI1dvv+49UdIu7t/eLz1Z1jok9b6/PfvZ/yzZQIYfJHr4c8JYM9/XfTwAQIYv/e/UsL7CWDJ0r9GDG8TwNrVf0kGrxHA5r3/lRJ+IoDK6r8kg2cCaK3+S8d3FQTQXP2XTjuD9AsQX/2XshlEA7D6v3V6GRR/GM72m0z0BbD673QyT0HoBbD9ZhV9Aaz+h53tT8H+F8D2m143ANtvht0AbL9JdgOw/ebZDcD2m2o3ANtvtt0AbL8JdwOw/ebcDcD2m3Y3ANtv5ukAoBuA69/kuwHYfvNPBwDdAFz/X8Fl8q9Wzw4AugGMvniWuYw9i8EBQDeAuVfOVpeZJzI1AOgGMPSyWe8y8FxGBgDXIgDS5gUw8Z3tuEw7nXkBwBUJgDQBkCYA0gRAmgBIEwBpwwIY92XmoMuoMxoWwPq/17DAGXVGwwKA6xIAaQIgTQCkCYA0AZAmANLmBTDry8w1Z9rpzAsArkgApI0MYNw7G3EGnsvIAKAewMTLZrcz80SmBgD1AIZeOSudsWcxOACoBzD34tnkTD6F2QFAPYDR188CZ/j8xwew4AzmOvMnvyEAqAew4Coa56yY+ZIA1pzHFGfLtPcEsOlUvrizaM6rAlh2Nl/T2TXhbQHsO6Ev5ayb7cIAVp7TV3A2TnVnAFtP64bO0nmuDWDxmf19Z+8kNwew++T+mrN6hssDWH9+n+1sn97d/cPjt4ZZf7jh5s721a+8ALUTvYqTmVXoBXjmKXjDyax+7gXInvH7nd5kii/AM09BefWfpAN4Es/gVFf/iQC6GZz26j8RQDEDq/9MAK0MrP5PBJAowd6/RgDLM7D6bxPAwhgs/fsJYE8J9v4DBDC4Bxv/5wQwqQcbf3UCuLHL9x/W+oYEQFrxp0HhmQBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgG9l/wMdQ9fZ525tKwAAAABJRU5ErkJggg==" alt="B: 案例 case_01_good / 标签 1"><p class="side-line"><span class="side-tag">B</span> DSC = 1.0000</p></div>
+      </div>
+      <figcaption><strong>case_01_good</strong> · 标签 1<br><span class="delta-line">ΔDSC = 0.0000 (A → B)</span></figcaption>
+    </figure>
+    
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAACwUlEQVR4nO3TIQEAIADAMKABjgb0b0gMxLcEN5/73AFV63cA/GQA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAIyyB4uWAlCtFUNMAAAAAElFTkSuQmCC" alt="A: 案例 case_05_both_empty / 标签 1"><p class="side-line"><span class="side-tag">A</span> DSC = 1.0000</p></div>
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAACwUlEQVR4nO3TIQEAIADAMKABjgb0b0gMxLcEN5/73AFV63cA/GQA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAKQZgDQDkGYA0gxAmgFIMwBpBiDNAIyyB4uWAlCtFUNMAAAAAElFTkSuQmCC" alt="B: 案例 case_05_both_empty / 标签 1"><p class="side-line"><span class="side-tag">B</span> DSC = 1.0000</p></div>
+      </div>
+      <figcaption><strong>case_05_both_empty</strong> · 标签 1<br><span class="delta-line">ΔDSC = 0.0000 (A → B)</span></figcaption>
+    </figure>
+    
+  </div>
+  
+  
+  <h3>标签 2 · ΔDSC 最低（前 3）</h3>
+  
+  <div class="gallery-pairs">
+    
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADpklEQVR4nO3cTWoUQRiA4Y64FwkBEeIq4GU8g3vjeczsPYPHcaXgRlx4AxcBGfCHyZCqanifZzeQYZpQb099dPdcPH/xeoOqJ6sPAFYSAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAIu9evNh4adf+GlEdrXov3x6P/NIBMAez/fTMrAFYo+7nWn7IgEwyUPX9JwGBECaAJjh+HT+7NvHM941yNPRHwDbH4v++OXPl28X/osEwFh315fbth3+/Qf3MazKwBaI4av/FKfvix6XABi++g9XN2c3MHoMEADDvfv++ez3jr4iJgAWb37WboQEQJoASBMA+x0DJtwSJwD2MgAsGQMEwOO7/frj7C+B31fE5twRLQD2uBGa9jyAWyFY0MB/Lo1NfiJMACz+Kjhc3Ry/vJ17JB6JZEej8F+Hh6HMAKQJgFEeejqff/oXAGOdvqaXrH4zAOvngVVL/54hmNnuri/XLvpjAiDNEEyaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaANjKfgFrYlfjbbOfVwAAAABJRU5ErkJggg==" alt="A: 案例 case_04_shifted / 标签 2"><p class="side-line"><span class="side-tag">A</span> DSC = 0.5110</p></div>
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADnUlEQVR4nO3cPWpUUQCA0YmkFwkBEWIVcDOuwV5dTya9a3A5Vgo2YuEOUjwMYggkj3n3PvjOqQbCZKa43/3JncnZq9fvDlD1YvYbgJkEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEwGRv399MfPUz/xqRXQ36718/j3wnAmCP8/2wDGyB2ONuZ9i+SAAM8twxPaYBAZAmAEZYN50PWAQEQJoASBMAaQJgc8tW/uXPL6ufux0XYWzoeHWxPLi9vP7vR3/efNjDjdj5pr+drOPfof+YZUF4YgbbsQViwui/t25fdEICYNro30MDAmCEj7++rXjWgI/ECYCZ0//0RUAA7HQRGPOJaAGwxwaGfR/An0GZ0MDDa4F7vhFG6wBwe3m9VPHpx+/DcG6Cmd/ArNHvDECdQzBpAiBNAJzSuq38rAOAAKizAnBiz53OJ07/AmATTx/Tc0e/ewCmXQtMH/oLF2EMcry62Mmg/5cASHMIJk0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBMCh7A4z+FMnVS4k+AAAAABJRU5ErkJggg==" alt="B: 案例 case_04_shifted / 标签 2"><p class="side-line"><span class="side-tag">B</span> DSC = 0.2429</p></div>
+      </div>
+      <figcaption><strong>case_04_shifted</strong> · 标签 2<br><span class="delta-line">ΔDSC = -0.2681 (A → B)</span></figcaption>
+    </figure>
+    
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADJklEQVR4nO3cu3HCQBRAUaADMnfgiISE/kMSJ27IiQNCPqO3mrnnNICCvaunkZbj+ev7AFWn1RcAKwmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmAxS7X28JfP/prRHa16H9/7pNXIgD2uN+PZWAEYo/TzthcJACGvLqmZxoQAGkCYMJ72/nATUAApAmANAGQJgA298kov/VjgADY3CdvtbZ+IyYA0gRAmgBIEwAT3hvlBz6JEwBpAmDIq9v5zBfRAmDO82t67DyAAzEs4EQY/Ltcb8PHIB+5A5DmGYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQAcyv4Aau0ocVeCKH0AAAAASUVORK5CYII=" alt="A: 案例 case_01_good / 标签 2"><p class="side-line"><span class="side-tag">A</span> DSC = 1.0000</p></div>
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADJklEQVR4nO3cu3HCQBRAUaADMnfgiISE/kMSJ27IiQNCPqO3mrnnNICCvaunkZbj+ev7AFWn1RcAKwmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmAxS7X28JfP/prRHa16H9/7pNXIgD2uN+PZWAEYo/TzthcJACGvLqmZxoQAGkCYMJ72/nATUAApAmANAGQJgA298kov/VjgADY3CdvtbZ+IyYA0gRAmgBIEwAT3hvlBz6JEwBpAmDIq9v5zBfRAmDO82t67DyAAzEs4EQY/Ltcb8PHIB+5A5DmGYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQAcyv4Aau0ocVeCKH0AAAAASUVORK5CYII=" alt="B: 案例 case_01_good / 标签 2"><p class="side-line"><span class="side-tag">B</span> DSC = 1.0000</p></div>
+      </div>
+      <figcaption><strong>case_01_good</strong> · 标签 2<br><span class="delta-line">ΔDSC = 0.0000 (A → B)</span></figcaption>
+    </figure>
+    
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADJklEQVR4nO3cu3HCQBRAUaADMnfgiISE/kMSJ27IiQNCPqO3mrnnNICCvaunkZbj+ev7AFWn1RcAKwmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmAxS7X28JfP/prRHa16H9/7pNXIgD2uN+PZWAEYo/TzthcJACGvLqmZxoQAGkCYMJ72/nATUAApAmANAGQJgA298kov/VjgADY3CdvtbZ+IyYA0gRAmgBIEwAT3hvlBz6JEwBpAmDIq9v5zBfRAmDO82t67DyAAzEs4EQY/Ltcb8PHIB+5A5DmGYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQAcyv4Aau0ocVeCKH0AAAAASUVORK5CYII=" alt="A: 案例 case_02_missing_part / 标签 2"><p class="side-line"><span class="side-tag">A</span> DSC = 1.0000</p></div>
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADJklEQVR4nO3cu3HCQBRAUaADMnfgiISE/kMSJ27IiQNCPqO3mrnnNICCvaunkZbj+ev7AFWn1RcAKwmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmAxS7X28JfP/prRHa16H9/7pNXIgD2uN+PZWAEYo/TzthcJACGvLqmZxoQAGkCYMJ72/nATUAApAmANAGQJgA298kov/VjgADY3CdvtbZ+IyYA0gRAmgBIEwAT3hvlBz6JEwBpAmDIq9v5zBfRAmDO82t67DyAAzEs4EQY/Ltcb8PHIB+5A5DmGYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQAcyv4Aau0ocVeCKH0AAAAASUVORK5CYII=" alt="B: 案例 case_02_missing_part / 标签 2"><p class="side-line"><span class="side-tag">B</span> DSC = 1.0000</p></div>
+      </div>
+      <figcaption><strong>case_02_missing_part</strong> · 标签 2<br><span class="delta-line">ΔDSC = 0.0000 (A → B)</span></figcaption>
+    </figure>
+    
+  </div>
+  
+  
+  <h3>标签 1 · ΔHD95 最高（前 3）</h3>
+  
+  <div class="gallery-pairs">
+    
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAAFUklEQVR4nO3dMW5USRRAUWORj8gQGyAiIWE3LG52MwlJ7WFydjCBJcuCwWqatv+vd89ZgFWq/25V0+02b969/3gHVfdHLwCOJADSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAngYJ8+fzl6CWlv3r3/ePQaBnqhsV7f/nmJH1smgI0Pcj38OQHMeemihysIYPu5/5kSLieAIUP/K2J4ngDGjv5TMvgVAUye+58p4QcCqIz+UzJ4JIDW6D+1fKoggOboP7XaGaRvgPjoP5XNIBqA0f9fq5dB8ZfhTL+did4ARv9CK3MVhG4A02+vojeA0b/amn4VzL8BTL/d6wZg+u1hNwDTbye7AZh++9kNwPTb1W4Apt/edgMw/Xa4G8BLT//3D19f9Ofv4tOgXyKc80HYDZ/KFYP+179/38WsEZ+RDQngJtN/kwM+VcLav4G3Ry/geLd9YfP401Il7GvCDXD18f8Kr+nHZ7A2vwS2D+C66X/lf87OzmDt3MCod4FO+2aOt49Oa+8b4HeP/8MHcepVsLa9BEI3wOHTf5I1MCSA3zr+zzN551nJDe370djGAew7c2dbT9n9+CPnnNN2zlUFL4FdA4BuALsf/+dfW+cS2DKAMRN2/hWONzkAGBjAhffsLofrLuuc+ipovwDghmYGsNexutdqh5kZAFxIAKQJgDQBkCYA0u7nvc2845sqO655xkcB9/O+ebTjt652XPOMb4dtFgDclgBIEwBpAiBNAKTNDGCvN1X2Wu0wMwOAsQFc+DbzLsfqLusc+SHAlgHADU0O4PyH6/lXON797Hv2zBN25rVFXv/sGgDUA9j9EjjnqmrH/8YBbD1tZ1tP2X3kyDnPzJ1nJTe06fG/dwA7Tt4Z1sCc/yLpuu8fHfL1q8Gjv7Y9/ls3wIGzOHj6d7f9DeD/CT7W2vn4HxLAH34R+4VeERVO/bX59N/d3b09egHHe5zUm5RQmPtJhtwAt/1rHFeUEJz7tf/xPyqAV/iLNN8/fA0O+uDpnxbAdn+VaVNryvQPfBt00rM5pzVrh6cFMO8Jncoat7cDAxj5nM5gTdzVmQFMfVoHWkP3c2wAg5/Z61tzd3JyALOf3KtZo/dweADjn99LW9N3b9rnAM/wEcFvWdNHv3ID1J7oTazMXoVugEeugmeszOjnboDsM77c6u1M8QZ45Cooj/6DdAAP4hms6ug/EEA3g9Ue/QcCKGZg9B8JoJWB0f+BABIlmPtfEcDwDIz+8wQwMAZDfzkBzCnB3F9BABv3YOL/nAB26sHE35wADvbp8xdjfSABkFb8bVB4JADSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkC4K7sP3X5PeYXZ9H+AAAAAElFTkSuQmCC" alt="A: 案例 case_02_missing_part / 标签 1"><p class="side-line"><span class="side-tag">A</span> HD95 = 6.6191 mm</p></div>
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAAFDElEQVR4nO3cMY5URxRAUbCcW2SIDRB1QsJuWJx348RJ7cE5O3AwUmsEnvGo6Zn/691zYkCtqnerPsxv3n/4+PkdVP129AeAIwmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCONjly9ejP0La+w8fPx/9GQZ6pbFef//1Gn9smQA2Psj18OsEMOfRRQ83EMD2c/8zJbycAIYM/VPE8DwBjB39x2TwFAFMnvufKeEHAqiM/mMyuBJAa/QfW36qIIDm6D+22hmkb4D46D+WzSAagNH/T6uXQfFlONNvZaI3gNF/oZW5CkI3gOm3VtEbwOjfbE2/CubfAKbf6nUDMP3WsBuA6beS3QBMv/XsBmD6rWo3ANNvbbsBmH4r3A3A9FvnbgCm32p3AzD91jwdAHQDcPxb+W4Apt/6pwOAbgCO/zO47PzV6r0DgG4AWx88w1y23YuNAzin75++Hf0RCHwl8jxHzv9O/B///PmuYW34/cnfj/4A80/666/slLCRLR+BDj/+b3vOGf90dDl6X27gBnjTIX747a6C89jyBjjKvY7w8VfBRvYL4Kh79r5TO7WBy25PQfsFAHckgMMO7KmXwF4EQJoAjjyqXQKHEwBpAiBNAKRtFsDb/zPzaz+mz/trwGWrHwVsFsDbv2/42q8tzHstYm31TuhmAcB9CYA0AZAmgCMf0+f9BWA7AiBNAIcd1Y7/MxAAafsFcNQ/M9/3wJ56/K+tfgiwZQAHutfUTp3+HflS/C2ze/P7C0b/bLa8AQ6/Z2+b4/HTv47elxu4AW50nWb/M9zWdv2vEU/71uH3T9/Gn/Rjjv9dH4HOrDn9+9o4gE2PnJHWtnuxcQBQD2Dfg2eStfMu7B0A1APY+vgZYG2+/tsHMGAP9rX2X/kJAUA9gAFH0XbWiDUfEsCY/djFmrLacwKYtCsntwat86gAhu3NOa1ZKzwtgHk7dCpr3NoODGDkPp3BmriqMwOYulsHWkPXc2wAg/fs7a25Kzk5gNk792bW6DUcHsD4/Xtta/rqbfyVyBlfoTytNX30KzdAbUfvYmXWKnQDXLkKnrEyo5+7AbJ7/HKrtzLFG+DKVVAe/QfpAB7EM1jV0X8ggG4Gqz36DwRQzMDoXwmglYHR/4EAEiWY+6cIYHgGRv95AhgYg6F/OQHMKcHc30AAG/dg4n+dAHbqwcTfnQAOdvny1VgfSACkFd8GhSsBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwDvyv4Ff1gXjqCXWQEAAAAASUVORK5CYII=" alt="B: 案例 case_02_missing_part / 标签 1"><p class="side-line"><span class="side-tag">B</span> HD95 = 8.4018 mm</p></div>
+      </div>
+      <figcaption><strong>case_02_missing_part</strong> · 标签 1<br><span class="delta-line">ΔHD95 = +1.7827 mm (A → B)</span></figcaption>
+    </figure>
+    
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="data:image/png;base64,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" alt="A: 案例 case_04_shifted / 标签 1"><p class="side-line"><span class="side-tag">A</span> HD95 = 1.9526 mm</p></div>
+        <div class="side"><img src="data:image/png;base64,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" alt="B: 案例 case_04_shifted / 标签 1"><p class="side-line"><span class="side-tag">B</span> HD95 = 3.1820 mm</p></div>
+      </div>
+      <figcaption><strong>case_04_shifted</strong> · 标签 1<br><span class="delta-line">ΔHD95 = +1.2294 mm (A → B)</span></figcaption>
+    </figure>
+    
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAAEdUlEQVR4nO3dPU4cSBCAUbM3IOMGRJM48f3DTTbpC22AhJBtEMKDh6rvvQNYo+r6ui1+xN39w+M3qPrn1h8AbkkApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTwI1dvv+49UdIu7t/eLz1Z1jok9b6/PfvZ/yzZQIYfJHr4c8JYM9/XfTwAQIYv/e/UsL7CWDJ0r9GDG8TwNrVf0kGrxHA5r3/lRJ+IoDK6r8kg2cCaK3+S8d3FQTQXP2XTjuD9AsQX/2XshlEA7D6v3V6GRR/GM72m0z0BbD673QyT0HoBbD9ZhV9Aaz+h53tT8H+F8D2m143ANtvht0AbL9JdgOw/ebZDcD2m2o3ANtvtt0AbL8JdwOw/ebcDcD2m3Y3ANtv5ukAoBuA69/kuwHYfvNPBwDdAFz/X8Fl8q9Wzw4AugGMvniWuYw9i8EBQDeAuVfOVpeZJzI1AOgGMPSyWe8y8FxGBgDXIgDS5gUw8Z3tuEw7nXkBwBUJgDQBkCYA0gRAmgBIEwBpwwIY92XmoMuoMxoWwPq/17DAGXVGwwKA6xIAaQIgTQCkCYA0AZAmANLmBTDry8w1Z9rpzAsArkgApI0MYNw7G3EGnsvIAKAewMTLZrcz80SmBgD1AIZeOSudsWcxOACoBzD34tnkTD6F2QFAPYDR188CZ/j8xwew4AzmOvMnvyEAqAew4Coa56yY+ZIA1pzHFGfLtPcEsOlUvrizaM6rAlh2Nl/T2TXhbQHsO6Ev5ayb7cIAVp7TV3A2TnVnAFtP64bO0nmuDWDxmf19Z+8kNwew++T+mrN6hssDWH9+n+1sn97d/cPjt4ZZf7jh5s721a+8ALUTvYqTmVXoBXjmKXjDyax+7gXInvH7nd5kii/AM09BefWfpAN4Es/gVFf/iQC6GZz26j8RQDEDq/9MAK0MrP5PBJAowd6/RgDLM7D6bxPAwhgs/fsJYE8J9v4DBDC4Bxv/5wQwqQcbf3UCuLHL9x/W+oYEQFrxp0HhmQBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgG9l/wMdQ9fZ525tKwAAAABJRU5ErkJggg==" alt="A: 案例 case_01_good / 标签 1"><p class="side-line"><span class="side-tag">A</span> HD95 = 0.0000 mm</p></div>
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAAEdUlEQVR4nO3dPU4cSBCAUbM3IOMGRJM48f3DTTbpC22AhJBtEMKDh6rvvQNYo+r6ui1+xN39w+M3qPrn1h8AbkkApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTwI1dvv+49UdIu7t/eLz1Z1jok9b6/PfvZ/yzZQIYfJHr4c8JYM9/XfTwAQIYv/e/UsL7CWDJ0r9GDG8TwNrVf0kGrxHA5r3/lRJ+IoDK6r8kg2cCaK3+S8d3FQTQXP2XTjuD9AsQX/2XshlEA7D6v3V6GRR/GM72m0z0BbD673QyT0HoBbD9ZhV9Aaz+h53tT8H+F8D2m143ANtvht0AbL9JdgOw/ebZDcD2m2o3ANtvtt0AbL8JdwOw/ebcDcD2m3Y3ANtv5ukAoBuA69/kuwHYfvNPBwDdAFz/X8Fl8q9Wzw4AugGMvniWuYw9i8EBQDeAuVfOVpeZJzI1AOgGMPSyWe8y8FxGBgDXIgDS5gUw8Z3tuEw7nXkBwBUJgDQBkCYA0gRAmgBIEwBpwwIY92XmoMuoMxoWwPq/17DAGXVGwwKA6xIAaQIgTQCkCYA0AZAmANLmBTDry8w1Z9rpzAsArkgApI0MYNw7G3EGnsvIAKAewMTLZrcz80SmBgD1AIZeOSudsWcxOACoBzD34tnkTD6F2QFAPYDR188CZ/j8xwew4AzmOvMnvyEAqAew4Coa56yY+ZIA1pzHFGfLtPcEsOlUvrizaM6rAlh2Nl/T2TXhbQHsO6Ev5ayb7cIAVp7TV3A2TnVnAFtP64bO0nmuDWDxmf19Z+8kNwew++T+mrN6hssDWH9+n+1sn97d/cPjt4ZZf7jh5s721a+8ALUTvYqTmVXoBXjmKXjDyax+7gXInvH7nd5kii/AM09BefWfpAN4Es/gVFf/iQC6GZz26j8RQDEDq/9MAK0MrP5PBJAowd6/RgDLM7D6bxPAwhgs/fsJYE8J9v4DBDC4Bxv/5wQwqQcbf3UCuLHL9x/W+oYEQFrxp0HhmQBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgDQBkCYA0gRAmgBIEwBpAiBNAKQJgG9l/wMdQ9fZ525tKwAAAABJRU5ErkJggg==" alt="B: 案例 case_01_good / 标签 1"><p class="side-line"><span class="side-tag">B</span> HD95 = 0.0000 mm</p></div>
+      </div>
+      <figcaption><strong>case_01_good</strong> · 标签 1<br><span class="delta-line">ΔHD95 = 0.0000 mm (A → B)</span></figcaption>
+    </figure>
+    
+  </div>
+  
+  
+  <h3>标签 2 · ΔHD95 最高（前 3）</h3>
+  
+  <div class="gallery-pairs">
+    
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADpklEQVR4nO3cTWoUQRiA4Y64FwkBEeIq4GU8g3vjeczsPYPHcaXgRlx4AxcBGfCHyZCqanifZzeQYZpQb099dPdcPH/xeoOqJ6sPAFYSAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAIu9evNh4adf+GlEdrXov3x6P/NIBMAez/fTMrAFYo+7nWn7IgEwyUPX9JwGBECaAJjh+HT+7NvHM941yNPRHwDbH4v++OXPl28X/osEwFh315fbth3+/Qf3MazKwBaI4av/FKfvix6XABi++g9XN2c3MHoMEADDvfv++ez3jr4iJgAWb37WboQEQJoASBMA+x0DJtwSJwD2MgAsGQMEwOO7/frj7C+B31fE5twRLQD2uBGa9jyAWyFY0MB/Lo1NfiJMACz+Kjhc3Ry/vJ17JB6JZEej8F+Hh6HMAKQJgFEeejqff/oXAGOdvqaXrH4zAOvngVVL/54hmNnuri/XLvpjAiDNEEyaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaANjKfgFrYlfjbbOfVwAAAABJRU5ErkJggg==" alt="A: 案例 case_04_shifted / 标签 2"><p class="side-line"><span class="side-tag">A</span> HD95 = 1.9258 mm</p></div>
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADnUlEQVR4nO3cPWpUUQCA0YmkFwkBEWIVcDOuwV5dTya9a3A5Vgo2YuEOUjwMYggkj3n3PvjOqQbCZKa43/3JncnZq9fvDlD1YvYbgJkEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEwGRv399MfPUz/xqRXQ36718/j3wnAmCP8/2wDGyB2ONuZ9i+SAAM8twxPaYBAZAmAEZYN50PWAQEQJoASBMAaQJgc8tW/uXPL6ufux0XYWzoeHWxPLi9vP7vR3/efNjDjdj5pr+drOPfof+YZUF4YgbbsQViwui/t25fdEICYNro30MDAmCEj7++rXjWgI/ECYCZ0//0RUAA7HQRGPOJaAGwxwaGfR/An0GZ0MDDa4F7vhFG6wBwe3m9VPHpx+/DcG6Cmd/ArNHvDECdQzBpAiBNAJzSuq38rAOAAKizAnBiz53OJ07/AmATTx/Tc0e/ewCmXQtMH/oLF2EMcry62Mmg/5cASHMIJk0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBMCh7A4z+FMnVS4k+AAAAABJRU5ErkJggg==" alt="B: 案例 case_04_shifted / 标签 2"><p class="side-line"><span class="side-tag">B</span> HD95 = 3.1548 mm</p></div>
+      </div>
+      <figcaption><strong>case_04_shifted</strong> · 标签 2<br><span class="delta-line">ΔHD95 = +1.2289 mm (A → B)</span></figcaption>
+    </figure>
+    
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADJklEQVR4nO3cu3HCQBRAUaADMnfgiISE/kMSJ27IiQNCPqO3mrnnNICCvaunkZbj+ev7AFWn1RcAKwmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmAxS7X28JfP/prRHa16H9/7pNXIgD2uN+PZWAEYo/TzthcJACGvLqmZxoQAGkCYMJ72/nATUAApAmANAGQJgA298kov/VjgADY3CdvtbZ+IyYA0gRAmgBIEwAT3hvlBz6JEwBpAmDIq9v5zBfRAmDO82t67DyAAzEs4EQY/Ltcb8PHIB+5A5DmGYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQAcyv4Aau0ocVeCKH0AAAAASUVORK5CYII=" alt="A: 案例 case_01_good / 标签 2"><p class="side-line"><span class="side-tag">A</span> HD95 = 0.0000 mm</p></div>
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADJklEQVR4nO3cu3HCQBRAUaADMnfgiISE/kMSJ27IiQNCPqO3mrnnNICCvaunkZbj+ev7AFWn1RcAKwmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmAxS7X28JfP/prRHa16H9/7pNXIgD2uN+PZWAEYo/TzthcJACGvLqmZxoQAGkCYMJ72/nATUAApAmANAGQJgA298kov/VjgADY3CdvtbZ+IyYA0gRAmgBIEwAT3hvlBz6JEwBpAmDIq9v5zBfRAmDO82t67DyAAzEs4EQY/Ltcb8PHIB+5A5DmGYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQAcyv4Aau0ocVeCKH0AAAAASUVORK5CYII=" alt="B: 案例 case_01_good / 标签 2"><p class="side-line"><span class="side-tag">B</span> HD95 = 0.0000 mm</p></div>
+      </div>
+      <figcaption><strong>case_01_good</strong> · 标签 2<br><span class="delta-line">ΔHD95 = 0.0000 mm (A → B)</span></figcaption>
+    </figure>
+    
+    <figure class="degrade">
+      <div class="side-by-side">
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADJklEQVR4nO3cu3HCQBRAUaADMnfgiISE/kMSJ27IiQNCPqO3mrnnNICCvaunkZbj+ev7AFWn1RcAKwmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmAxS7X28JfP/prRHa16H9/7pNXIgD2uN+PZWAEYo/TzthcJACGvLqmZxoQAGkCYMJ72/nATUAApAmANAGQJgA298kov/VjgADY3CdvtbZ+IyYA0gRAmgBIEwAT3hvlBz6JEwBpAmDIq9v5zBfRAmDO82t67DyAAzEs4EQY/Ltcb8PHIB+5A5DmGYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQAcyv4Aau0ocVeCKH0AAAAASUVORK5CYII=" alt="A: 案例 case_02_missing_part / 标签 2"><p class="side-line"><span class="side-tag">A</span> HD95 = 0.0000 mm</p></div>
+        <div class="side"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAADJklEQVR4nO3cu3HCQBRAUaADMnfgiISE/kMSJ27IiQNCPqO3mrnnNICCvaunkZbj+ev7AFWn1RcAKwmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmANAGQJgDSBECaAEgTAGkCIE0ApAmAxS7X28JfP/prRHa16H9/7pNXIgD2uN+PZWAEYo/TzthcJACGvLqmZxoQAGkCYMJ72/nATUAApAmANAGQJgA298kov/VjgADY3CdvtbZ+IyYA0gRAmgBIEwAT3hvlBz6JEwBpAmDIq9v5zBfRAmDO82t67DyAAzEs4EQY/Ltcb8PHIB+5A5DmGYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQCkCYA0AZAmANIEQJoASBMAaQIgTQAcyv4Aau0ocVeCKH0AAAAASUVORK5CYII=" alt="B: 案例 case_02_missing_part / 标签 2"><p class="side-line"><span class="side-tag">B</span> HD95 = 0.0000 mm</p></div>
+      </div>
+      <figcaption><strong>case_02_missing_part</strong> · 标签 2<br><span class="delta-line">ΔHD95 = 0.0000 mm (A → B)</span></figcaption>
+    </figure>
+    
+  </div>
+  
+  
+</section>
+
+<section id="per-case">
+  <h2><span class="secno">3</span>逐例配对指标</h2>
+  <p class="muted">逐例列出 A、B 的 DSC 与 HD95 及 Δ = B − A；只有两边都有定义时才给出 Δ。最后一列按 A、B 两侧分别列出未定义的指标及原因。</p>
+  <div class="table-wrap" role="region" tabindex="0" aria-label="逐例配对指标">
+  <table class="data compare-pairs">
+    <thead><tr><th>案例</th><th>标签</th><th>DSC A</th><th>DSC B</th><th>ΔDSC</th><th>HD95 (mm) A</th><th>HD95 (mm) B</th><th>ΔHD95</th><th>未定义原因</th></tr></thead>
+    <tbody><tr><td>case_01_good</td><td>1</td><td>1.0000</td><td>1.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>–</td></tr><tr><td>case_01_good</td><td>2</td><td>1.0000</td><td>1.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>–</td></tr><tr><td>case_02_missing_part</td><td>1</td><td>0.8801</td><td>0.9658</td><td>+0.0856</td><td>6.6191</td><td>8.4018</td><td>+1.7827</td><td>–</td></tr><tr><td>case_02_missing_part</td><td>2</td><td>1.0000</td><td>1.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>–</td></tr><tr><td>case_03_over_segmented</td><td>1</td><td>0.8689</td><td>0.9315</td><td>+0.0626</td><td>2.0156</td><td>1.0607</td><td>-0.9549</td><td>–</td></tr><tr><td>case_03_over_segmented</td><td>2</td><td>1.0000</td><td>1.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>–</td></tr><tr><td>case_04_shifted</td><td>1</td><td>0.9083</td><td>0.8489</td><td>-0.0594</td><td>1.9526</td><td>3.1820</td><td>+1.2294</td><td>–</td></tr><tr><td>case_04_shifted</td><td>2</td><td>0.5110</td><td>0.2429</td><td>-0.2681</td><td>1.9258</td><td>3.1548</td><td>+1.2289</td><td>–</td></tr><tr><td>case_05_both_empty</td><td>1</td><td>1.0000</td><td>1.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>A: Precision: 没有预测正例; Recall: 没有真值正例 | B: Precision: 没有预测正例; Recall: 没有真值正例</td></tr><tr><td>case_05_both_empty</td><td>2</td><td>1.0000</td><td>1.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>A: Precision: 没有预测正例; Recall: 没有真值正例 | B: Precision: 没有预测正例; Recall: 没有真值正例</td></tr><tr><td>case_06_false_positive</td><td>1</td><td>0.0000</td><td>1.0000</td><td>+1.0000</td><td>–</td><td>0.0000</td><td>–</td><td>A: Recall: 没有真值正例; HD95, ASD: 真值为空 | B: Precision: 没有预测正例; Recall: 没有真值正例</td></tr><tr><td>case_06_false_positive</td><td>2</td><td>1.0000</td><td>1.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>0.0000</td><td>A: Precision: 没有预测正例; Recall: 没有真值正例 | B: Precision: 没有预测正例; Recall: 没有真值正例</td></tr></tbody>
+  </table>
+  </div>
+</section>
+
+<section id="methods">
+  <h2><span class="secno">4</span>方法与口径</h2>
+  <ol><li>在同一真值上做配对比较：A 为基线，B 为候选，Δ = B − A。只有 A、B 对该指标都有定义的案例才进入该指标的配对统计。</li><li>A 均值、B 均值与 Δ 均值基于同一批 n_pairs 个配对案例。95% CI 是对配对差值均值做的案例级百分位 bootstrap（500 次重采样，随机种子 0）；n_pairs &lt; 2 或 bootstrap 为 0 时不给区间。</li><li>DSC、IoU、Precision、Recall 越高越好；HD95、ASD 越低越好。距离指标的 Δ 为负，表示 B 的边界更接近参考边界。</li><li>B 更好 / A 更好 / 持平按 Δ 与 0 的严格比较判定，不设容差。越高越好的指标：Δ &gt; 0 记 B 更好，Δ &lt; 0 记 A 更好；距离指标方向相反。Δ == 0 记为持平。因此极小的浮点差异也会被计为胜或负，而不是持平。</li><li>未定义值不做插补。每个指标分别统计仅 A 有定义、仅 B 有定义、两边都未定义的案例数。退化画廊只对两边都有定义的配对排序：先按 ΔDSC 从低到高，再按 ΔHD95 从高到低，每个标签取前 top-k，并列时按案例 id 排序。</li><li>A、B 的叠加图使用同一份真值：TP 灰、FP 红、FN 蓝。3D 体积每一侧各自展示最后一轴上错误最多的切片，并分别标注。</li></ol>
+  <h3>限制</h3>
+  <ol><li>置信区间只描述被评测的这些案例，不是泛化性能的证明。案例未必是任何实际人群的随机样本，配对少时区间会很宽、不稳定。</li><li>如果 A、B 的未定义情况存在系统性差异（例如 B 更常输出空掩码），配对均值只代表两边都有定义的那部分案例，需结合未定义计数一起解读。</li><li>对齐规则与单份报告一致：不做重采样、配准或方向校正；形状、间距不一致直接报错；2D PNG 间距默认 1×1 像素并标记为假设。</li><li>DICOM SEG 对比依赖可选组件 pydicom，仅支持原生未压缩（非封装）的 BINARY Segmentation Storage 规则网格：单层（2D）或完整等距的多层（3D）。GT、A、B 的间距、方向、原点与切片位置必须在容差内一致；不做重采样。</li><li>不做模型推理：两组预测均按原样评测。</li><li>画廊只展示每个标签每种排序的前 top-k，不是全部案例；全部案例见逐例配对表。</li></ol>
+  <p class="reproduce"><strong>复现命令</strong></p>
+  <pre><code>segreport compare --gt F:\1\tmp\segreport_release_033\demo_zh\2d\gt --pred-a F:\1\tmp\segreport_release_033\demo_zh\2d\pred --pred-b F:\1\tmp\segreport_release_033\demo_zh\2d\pred_b --out F:\1\tmp\segreport_release_033\demo_zh\2d\compare --labels 1,2 --spacing 0.25,0.25 --top-k 3 --bootstrap 500 --lang zh</code></pre>
+</section>
+<footer>由 segreport 0.3.3 生成。所有图表与图片已内嵌在本文件中，无需联网即可查看。</footer>
+</main>
+</body>
+</html>

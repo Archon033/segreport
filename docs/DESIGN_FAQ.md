@@ -1,4 +1,4 @@
-# 设计问答与实现说明（segreport v0.3.2）
+# 设计问答与实现说明（segreport v0.3.3）
 
 本文解释 segreport 的设计取舍、指标口径与实现细节，并记录一组可复现的实测结果。量化定义见 [`METRICS.md`](METRICS.md)，真实数据案例见 [`CASE_STUDY_KVASIR.md`](CASE_STUDY_KVASIR.md)，版式规范见 [`STYLE.md`](STYLE.md)。
 
@@ -78,7 +78,7 @@ v0.3.0 的 34 次证据加强运行进一步限定了这个结论：同一固定
 
 HTML/CSV/JSON 仍是默认输出和内容来源。`--export docx,pdf` 在 HTML 写完后，把同一份已渲染的 view 经 `report/export_model.py` 重排成后端无关的标题、段落、列表、表格与图；`export_docx.py`（python-docx）与 `export_pdf.py`（ReportLab）只在显式请求时懒导入。因此 `segreport` 核心安装、`demo`、不导出的 `report`/`compare` 都不增加依赖，也不改变原有文件格式与数值；导出时 CSS 复现命令和 JSON 的 `config` 会如实记录 `export_formats` 与 `pdf_font`。依赖和 `--pdf-font` 路径在评测前预检；所有请求的后端都成功渲染后才写原生文件，任一失败不会留下半成品 DOCX/PDF。缺少后端时提示 `pip install "segreport[export]"`。
 
-DOCX 是真正的 Word 文档：Heading 1/2 导航、原生表格、重复表头、行不跨页拆开、真实横向 section、内嵌 PNG 带替代文本、全文档连续图号与 PAGE 域页脚；中文用 East Asian 字体（宋体）提示，字体本身不嵌入，最终由 Word 渲染。PDF 是 ReportLab 直接排版，A4 纵向叙述与横向宽表、可复制文本、嵌入的 TrueType 子集字体与图片、书签与页码；它不是 HTML 截屏，也不是 tagged/无障碍认证 PDF。英文 PDF 用 matplotlib 附带的 DejaVu Serif；中文 PDF 自动探测 Windows DengXian、Linux Droid Sans Fallback 等常见 CJK TrueType，或由 `--pdf-font PATH` 指定。显式字体若缺字会说明缺失字符并建议换字体，不静默输出方框；英文文档中出现的个别中文字符可由自动探测的 CJK 字体回退。原生版式与 HTML 不保证逐像素、逐页一致；宽表全部列可见与数字不截断由真实样例和回读测试覆盖。
+DOCX 是真正的 Word 文档：Heading 1/2 导航、原生表格、重复表头、行不跨页拆开、真实横向 section、内嵌 PNG 带替代文本、全文档连续图号与 PAGE 域页脚；中文用 East Asian 字体（宋体）提示，字体本身不嵌入，最终由 Word 渲染。v0.3.3 起小结表的全部行与紧随的说明保持整组，尾随横排表的对比说明也留在同一横排节；这是真实 Word 复查后修的 DOCX 分页规则。PDF 是 ReportLab 直接排版，A4 纵向叙述与横向宽表、可复制文本、嵌入的 TrueType 子集字体与图片、书签与页码；它不是 HTML 截屏，也不是 tagged/无障碍认证 PDF。英文 PDF 用 matplotlib 附带的 DejaVu Serif；中文 PDF 自动探测 Windows DengXian、Linux Droid Sans Fallback 等常见 CJK TrueType，或由 `--pdf-font PATH` 指定。显式字体若缺字会说明缺失字符并建议换字体，不静默输出方框；英文文档中出现的个别中文字符可由自动探测的 CJK 字体回退。原生版式与 HTML 不保证逐像素、逐页一致；宽表全部列可见与数字不截断由真实样例和回读测试覆盖。
 
 ## 二、原理解析
 
@@ -163,11 +163,12 @@ bootstrap：把这批案例当作一个样本库，有放回地抽出同样多�
 
 ## 四、实测记录
 
-环境：Windows、NVIDIA RTX 4070 12GB、Python 3.12、PyTorch 2.11（CUDA 12.8）；证据研究记录于 2026-12-24，真实试用与 0.3.1 记录于 2026-12-25，0.3.2 正确性补丁记录于 2026-12-25。数值均由仓库内代码生成，可按下文路径复现。
+环境：Windows、NVIDIA RTX 4070 12GB、Python 3.12、PyTorch 2.11（CUDA 12.8）；证据研究记录于 2026-12-24，真实试用与 0.3.1 记录于 2026-12-25，0.3.2 正确性补丁记录于 2026-12-25，0.3.3 记录于 2026-12-26。CI 的其他 Python/OS 组合由真实工作流运行验证，不冒充本机实测；最终结果见 [`RELEASING.md`](RELEASING.md)。数值均由仓库内代码生成，可按下文路径复现。
 
 - **v0.3.1 修复与真实试用**：用正式 PyPI 0.3.0 完整安装后复跑真实 Kvasir 200 例（报告与配对比较、中英文、DOCX/PDF），汇总、逐例数值与历史同配置结果一致；另从公开 IDC 取 6 个 CC BY 真实 DICOM SEG，其中 3 个被正确读取并与独立 pydicom 参考逐体素及几何一致，另 3 个因稀疏、段重叠或 FRACTIONAL 被按契约明确拒绝并退出 1。真实四标签 HCC 报告暴露出 0.3.0 PDF 将最后一个标签的说明单独排到下一页；0.3.1 把标题、表和紧随的说明同组，原始输出、诊断、独立核验及剩余限制见 [`REAL_WORLD_TRIAL.md`](REAL_WORLD_TRIAL.md)。该轮未完成真实 DOCX 的 Word 渲染复查；不改变 DICOM 支持范围。
 - **v0.3.2 正确性补丁**：v0.3.1 发布后的只读审计用内存构造的 SEG 对象复现了两个校验缺口。其一，旧解析器只检查法向投影间距和同层原点，面内倾斜或整体平移的堆叠也能通过并被报成投影间距，真实切片间距因此被低估，可能扭曲 HD95/ASD。v0.3.2 在解码像素前检查每层相对首层的行、列面内残差（容差沿用 `POSITION_ATOL=0.001` mm），越界即报错并指出层位与偏移；合法轴位、面内旋转和斜向规则堆叠仍按原口径输出。这不是六个真实试用文件里观察到的错读，原来的接受/拒绝与独立核验结论不变。其二，显式 `--labels` 含 0 时报告与比较现在都直接拒绝，自动发现和合法的正标签不受影响。没有新增指标、依赖、输出字段或 DICOM 支持范围。
-- **测试**：`pytest` **265 项**全部通过（Windows 本机约 38 秒，随负载波动），含报告版式护栏、DICOM 严格几何、证据研究脚本自检与原生导出回读测试（其中 DOCX/PDF 集成与结构测试 76 项：根集成 38、DOCX 16、PDF 22；另有 `examples/kvasir_seg/tests` 的 8 项研究自检不在默认 `pytest` 收集范围内）。v0.3.2 新增 11 项：既有 254 项不变；回归覆盖规则斜向堆叠接受、微小容差内舍入接受、3 种面内漂移拒绝，以及报告/对比直接配置与 CLI 对显式 0 标签的拒绝。修复前实测 9 项失败（3 种漂移均被静默接受、报告与比较的 0 混入合法正标签时静默成功、两条 CLI 返回 0），修复后定向与全量通过。
+- **v0.3.3 DOCX 复查与工具链加固**：用 Microsoft Word 2021（Word 16.0.20326）实际打开正式 v0.3.2 生成的 HCC 中英文 `report.docx` 和中文 `compare.docx`，再由 Word 自身导出 PDF 逐页检查。旧版小结表与后随说明会分离，中文对比的横排小结表也会跨页；现已让小结表整组连同说明保持在同一页，并让对比摘要最后的说明留在横排节。新增的 pytest 项先失败后通过，真实数据用修复后的源码重导出并由 Word 再次确认；没有新增指标或格式。此版还发布更新后的首屏、线上合成演示、固定 SHA 的流水线与分支/标签保护。
+- **测试**：`pytest` **266 项**全部通过（Windows 本机，Python 3.12；v0.3.2 记录为 265 项），含报告版式护栏、DICOM 严格几何、证据研究脚本自检与原生导出回读测试（其中 DOCX/PDF 集成与结构测试 76 项：根集成 38、DOCX 16、PDF 22；另有 `examples/kvasir_seg/tests` 的 8 项研究自检不在默认 `pytest` 收集范围内）。v0.3.2 新增 11 项：既有 254 项不变；回归覆盖规则斜向堆叠接受、微小容差内舍入接受、3 种面内漂移拒绝，以及报告/对比直接配置与 CLI 对显式 0 标签的拒绝。修复前实测 9 项失败（3 种漂移均被静默接受、报告与比较的 0 混入合法正标签时静默成功、两条 CLI 返回 0），修复后定向与全量通过。
 - **合成演示**：`segreport demo --out demo_out --lang zh` 通常约 3 秒（冷启动或负载高时更久），生成 `report_2d.html`、`report_3d.html`、`report_compare.html` 以及各自目录的 CSV/JSON/overlays。
 - **2D 单报告**：6 案例 × 2 标签，间距 0.25 mm。标签 1 DSC 0.7762（CI 0.4561–0.9694），HD95 均值 2.1174 mm；标签 2 DSC 0.9185（CI 0.7555–1.0）。
 - **3D 单报告**：4 案例 × 1 标签，1×1×2.5 mm；DSC 0.6264，HD95 3.8525 mm（n = 3，空预测案例未定义）。

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "使用问题、报告想法或展示你的用例（Discussions）"
+    url: "https://github.com/Archon033/segreport/discussions"
+    about: "优先在这里公开讨论评测工作流；不要上传患者数据或个人可识别医学影像。"
+  - name: "安全漏洞私下报告（Security Advisories）"
+    url: "https://github.com/Archon033/segreport/security/advisories/new"
+    about: "请勿公开披露未修复漏洞或附上真实数据凭据。"

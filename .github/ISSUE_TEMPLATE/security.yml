@@ -1,0 +1,36 @@
+name: 报告问题或安全漏洞
+description: 私下告知维护者潜在未授权访问、敏感数据泄露或代码执行风险，不要公开披露未修复漏洞
+title: "[Security] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢负责任地报告。请不要附真实患者数据、凭据、访问令牌或可直接利用的私有信息；用文字说明影响、受影响的版本与最小合成复现思路。
+        这是社区维护的开源 pre-1.0 项目，没有 24/7 安全响应团队，也不承诺赏金。我们会尽力在私下确认、评估与协调披露；若只是普通文档/数值 bug，请改用 Bug 报告或 Discussions。
+  - type: input
+    id: version
+    attributes:
+      label: 受影响版本与组件
+      placeholder: "例如 v0.3.3，DICOM 读取器 / DOCX 导出 / GitHub Actions"
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: 影响与发生条件
+      description: 在什么输入或配置下会发生什么？只分享最基本的合成描述，不要贴患者数据或密钥。
+    validations:
+      required: true
+  - type: textarea
+    id: mitigation
+    attributes:
+      label: 你是否知道临时缓解办法？（可选）
+      placeholder: 例如不处理某类输入或暂时降级到某个版本。
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 负责任披露
+      options:
+        - label: 我会给维护者合理的时间评估与修复，再公开细节；不会测试不属于自己的系统或访问他人的患者数据。
+          required: true

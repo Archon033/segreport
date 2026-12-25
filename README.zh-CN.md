@@ -1,14 +1,45 @@
 # segreport
 
-把分割预测结果变成一份**自包含的 HTML 评测报告**：逐标签指标、bootstrap 置信区间、最差案例错误叠加图，以及 CSV / JSON 表格。
+**把分割掩码变成一份你可以拿来做组会汇报、放进论文附录的误差分析报告。**
 
-很多评测脚本只给出一个平均 Dice。`segreport` 面向训练之后的环节：显式处理边界情况（空真值、空预测、ignore 标签、配对缺失），用案例级 bootstrap 量化不确定性，并把需要优先排查的错误案例做成可离线打开的画廊，方便贴在 PR 或论文附录里。
+`segreport` 是面向**医学图像分割研究者与研究生**的离线命令行工具。它不止给一个平均 Dice：逐标签给出指标与 bootstrap 置信区间，再打开最差案例叠加图，看清预测在哪里过分割、漏掉了一块，或在空掩码上失败。适合组会、学位论文/论文附录，以及模型迭代中的错误复盘。
 
-> 状态：v0.3.2（pre-1.0），已发布到 PyPI。演示数据是合成的（预测是真值的受控扰动），不是模型输出。
+输入可以是 2D PNG 掩码、3D NIfTI 体积，或可选的原始 DICOM SEG。输出**自包含 HTML 报告**及 CSV/JSON，也可导出原生 **DOCX/PDF**。查看报告无需账号、上传、模型推理或联网。
 
-![论文风格的中文 2D 评测报告](docs/screenshots/report_2d.png)
+![Python](https://img.shields.io/badge/python-3.10–3.13-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Status](https://img.shields.io/badge/status-v0.3.3%20%C2%B7%20pre--1.0-informational)
 
-<sub>由 `segreport demo --out demo_out --lang zh` 生成的中文 2D 报告全页截图（v0.2 论文/技术报告版式，合成演示数据）。英文版见 [`report_2d_en.png`](docs/screenshots/report_2d_en.png)。</sub>
+> **状态：** v0.3.3，pre-1.0。研究与工程工具，不是医疗器械。线上演示使用合成的受控扰动，不是模型预测。
+
+### 先直接看输出
+
+| 在浏览器打开 | 能看到什么 |
+| --- | --- |
+| **[中文 2D 报告](https://archon033.github.io/segreport/demo/zh/report_2d.html)** · [English report](https://archon033.github.io/segreport/demo/en/report_2d.html) | 逐标签摘要、图表与最差案例叠加图 |
+| **[中文对比报告](https://archon033.github.io/segreport/demo/zh/report_compare.html)** · [English comparison](https://archon033.github.io/segreport/demo/en/report_compare.html) | 基线 A 与候选 B：哪里改善、哪里退化 |
+
+![论文风格的中文 2D 评测报告](https://archon033.github.io/segreport/screenshots/report_2d.png)
+
+<sub>`segreport demo --out demo_out --lang zh` 生成的 v0.3.3 中文报告全页截图（合成演示数据）。[英文截图](https://archon033.github.io/segreport/screenshots/report_2d_en.png)。</sub>
+
+### 30 秒试用
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate    |    macOS/Linux: source .venv/bin/activate
+pip install "segreport[dicom,export]"   # 只处理 PNG/NIfTI 并输出 HTML、CSV、JSON 时可只装 pip install segreport
+segreport demo --out demo_out --lang zh  # 英文用 --lang en
+# 打开 demo_out/report_2d.html、demo_out/report_3d.html 或 demo_out/report_compare.html
+```
+
+演示是确定性的合成数据，不代表模型质量。已有自己的掩码？直接看[评测自己的预测](#评测自己的预测)。
+
+### 适合谁，什么时候不适合？
+
+- **适合：**你手上有真值与预测分割掩码，需要解释模型行为而不只是一个总分；需要在同一批案例上比较两次模型迭代；或需要交给审稿人一份带方法、可离线打开的误差报告。
+- **不适合：**训练/推理模型，充当挑战赛官方指标实现，替代 PACS、阅片器或 DICOM 转换器，图像配准，或任何临床诊断与治疗决策。`segreport` 不做重采样或方向校正，也不提供临床验证。
+- **需要帮助或缺少某种格式？** 欢迎在 [Discussions 提问](https://github.com/Archon033/segreport/discussions) 或 [提交反馈 Issue](https://github.com/Archon033/segreport/issues/new/choose)。请不要把患者数据或可识别的医学影像上传到 GitHub。
+
+**证据而不只是口号：**指标公式与空集规则[写明并由测试锁定](docs/METRICS.md)；可以读[真实公开数据试用](docs/REAL_WORLD_TRIAL.md)（六个非随机抽取的小型 IDC DICOM SEG 研究导出：3 个接受、3 个按明确契约拒绝），以及 [Kvasir-SEG 研究](docs/CASE_STUDY_KVASIR.md)，其中如实报告了不稳定的边界指标与增强的负向主效应。**v0.3.3** 增加了真实 Microsoft Word 2021 复查并修复 DOCX 小结表和说明的分页；没有新增指标或输入格式。
 
 ## 功能
 
@@ -153,7 +184,8 @@ segreport compare --gt data/gt --pred-a baseline --pred-b candidate --out out_co
 | `report.pdf` / `compare.pdf` | 直接生成的 PDF（需要 `export` 可选依赖中的 `ReportLab`），文本可选择复制、子集嵌入字体与图片。 |
 
 - 单报告保持六个编号章节（摘要、图表、最差案例、逐例指标、方法与复现、局限）；`compare` 保持四个章节（配对摘要、并排 A/B 的退化画廊、逐例配对、方法/局限/复现）。文字、数字、表格与叠加图都与 HTML 报告来自同一份评测数据。
-- 叙述部分用 A4 纵向，宽表（逐例表及对比摘要/配对表）用横向页。表头跨页重复。- PDF 摘要按组保持完整：每个标签的标题、指标表与紧随其后的空案例说明在分页时一起移动；对比摘要表后紧跟的说明同理。这修复了真实多标签报告在 v0.3.0 中出现的说明孤儿页。 DOCX 与 PDF 不是 HTML 排版的逐像素复制品。
+- 叙述部分用 A4 纵向，宽表（逐例表及对比摘要/配对表）用横向页。表头跨页重复。PDF 摘要按组保持完整：每个标签的标题、指标表与紧随其后的空案例说明在分页时一起移动；对比摘要表后紧跟的说明同理。
+- **DOCX 分页（v0.3.3）：**用 Microsoft Word 2021 实际检查真实报告时，发现小结表会跨页、后面的说明会沦为下一页的孤儿；对比摘要最后的说明甚至被单独放进一张空白纵向页。现在小结表作为一个整体与紧随其后的说明保持在一起，尾注留在同一横向节；大型逐例表仍可跨页并重复表头。DOCX 与 PDF 不是 HTML 排版的逐像素复制品，这次 DOCX 修复不改动 PDF 版式。
 - 英文 PDF 使用 matplotlib 随依赖附带的 DejaVu Serif 字体。中文 PDF 需要支持中日韩的 TrueType 字体：自动探测常见系统字体，或显式传入 `--pdf-font 路径`。若缺少合适字体或字形覆盖不足，导出会给出可操作的错误，不留下半成品原生文件。DOCX 以 Unicode 保存文本并设置东亚字体供 Word 排版，不嵌入字体。
 - 导出是可选且延迟导入的。请求的后端不可用时，命令在开始评测前失败，并提示 `pip install "segreport[export]"`。`--pdf-font` 只能与 PDF 导出一起使用。`--export` 接受逗号分隔的 `docx` 和/或 `pdf`。
 - `segreport demo` 仍只生成 HTML/CSV/JSON。原生导出不取代自包含 HTML；PDF 是普通 PDF，不宣称是经过认证的 tagged / 无障碍 PDF。
@@ -259,11 +291,11 @@ B 在那一次运行中的重叠指标明显更好（DSC、IoU、Recall、Precis
 
 ```bash
 pip install -e ".[dev]"
-pytest            # 265 个测试，无需联网
+pytest            # 266 个测试，无需联网
 python -m build   # 在 dist/ 生成 sdist 与 wheel
 ```
 
-CI（`.github/workflows/ci.yml`）在 Ubuntu 上使用 Python 3.11/3.12 运行测试并构建分发包。
+CI（`.github/workflows/ci.yml`）在 Ubuntu 上用 Python 3.10、3.11、3.12、3.13，以及 Windows、macOS 的 Python 3.12 运行完整测试。独立构建任务只构建一次 sdist/wheel、用 twine 检查元数据，再由新任务把**构建产物 wheel** 连同 `[dicom,export]` 安装进全新 venv，冒烟测试 CLI、可选依赖导入与原生导出。CJK PDF 测试字体会在各系统上提供，下载的字体校验 SHA-256。GitHub Actions 固定到提交；Dependabot 只提出需人工审查的升级 PR。
 
 ```text
 src/segreport/
@@ -277,7 +309,7 @@ src/segreport/
   report/           i18n、图表、渲染、演示、可选 DOCX/PDF 导出后端、HTML 模板（含 compare 渲染与共享样式）
 examples/kvasir_seg/  Kvasir-SEG 真实案例：下载、训练、预测、评测脚本与 results/
 docs/               DESIGN.md、METRICS.md、STYLE.md、CASE_STUDY_KVASIR.md、DESIGN_FAQ.md、RELEASING.md、BACKLOG.md
-tests/              265 个 pytest 测试
+tests/              266 个 pytest 测试
 ```
 
 ## 文档

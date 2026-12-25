@@ -4,15 +4,21 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "segreport"
-version = "0.3.2"
-description = "Turn segmentation predictions into a self-contained evaluation report with metrics, confidence intervals, and worst-case error analysis."
+version = "0.3.3"
+description = "Offline segmentation evaluation reports for medical imaging research: per-label metrics, bootstrap CIs, worst-case error overlays, HTML/DOCX/PDF."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [{ name = "Archon033" }]
-keywords = ["segmentation", "evaluation", "metrics", "medical-imaging", "report"]
+keywords = ["segmentation", "evaluation", "metrics", "medical-imaging", "medical-image-segmentation", "dicom", "nifti", "error-analysis", "reproducibility", "report"]
 classifiers = [
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Environment :: Console",
   "Operating System :: OS Independent",
   "Topic :: Scientific/Engineering :: Image Processing",
 ]
@@ -32,6 +38,13 @@ dev = ["pytest>=8.0", "build>=1.0", "setuptools>=77", "wheel>=0.40", "pydicom>=2
 
 [project.scripts]
 segreport = "segreport.cli:main"
+
+[project.urls]
+Homepage = "https://archon033.github.io/segreport/"
+Source = "https://github.com/Archon033/segreport"
+Issues = "https://github.com/Archon033/segreport/issues"
+Changelog = "https://github.com/Archon033/segreport/blob/main/CHANGELOG.md"
+Releases = "https://github.com/Archon033/segreport/releases"
 
 [tool.setuptools.packages.find]
 where = ["src"]

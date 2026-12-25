@@ -43,6 +43,10 @@ class ExportTable:
     headers: list[str]
     rows: list[list[str]]
     landscape: bool = False
+    # Keep short tables intact in flowing backends (currently DOCX). In Word, a
+    # small summary table otherwise splits an orphan row or its trailing note
+    # onto the next page. Large per-case tables stay breakable and repeat headers.
+    keep_together: bool = False
 
 
 @dataclass(frozen=True)
@@ -129,7 +133,7 @@ def _report_document(bundle: ReportBundle, view: dict) -> ExportDocument:
         summary.append(ExportHeading(f"{t['label']} {row['label']} · {t['cases']}: {row['n_cases']}"))
         headers = [t['metric'], t['mean'], t['sd'], t['ci95'], t['n_defined'], t['n_undefined']]
         rows = [[m['name'], m['mean'], m['sd'], m['ci'], str(m['n']), str(m['n_undefined'])] for m in row['metrics']]
-        summary.append(ExportTable(headers=headers, rows=rows))
+        summary.append(ExportTable(headers=headers, rows=rows, keep_together=True))
         summary.append(ExportParagraph(f"{t['empty_gt']}: {row['empty_gt']} · {t['empty_pred']}: {row['empty_pred']}", 'note'))
 
     chart_figures = _report_chart_figures(bundle, t)
@@ -205,7 +209,7 @@ def _compare_document(bundle: CompareBundle, view: dict) -> ExportDocument:
             ]
             for m in row['metrics']
         ]
-        summary.append(ExportTable(headers=list(headers), rows=rows, landscape=True))
+        summary.append(ExportTable(headers=list(headers), rows=rows, landscape=True, keep_together=True))
     summary.append(ExportParagraph(t['excluded_note'], 'note'))
 
     gallery: list[ExportBlock] = [ExportParagraph(t['overlay_legend'], 'muted')]

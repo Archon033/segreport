@@ -518,6 +518,37 @@ def test_native_table_structure_borders_alignment_and_widths():
     assert only_headers.rows[0]._tr.trPr.find(qn('w:tblHeader')) is not None
 
 
+def _row_keeps_next(row) -> bool:
+    return all(p.paragraph_format.keep_with_next is True for cell in row.cells for p in cell.paragraphs)
+
+
+def test_keep_together_tables_hold_rows_and_following_note():
+    # Real Word lays out a small table row by row: by default it can split a six-row
+    # summary across two pages and leave the following note as an orphan callout.
+    rows = [['DSC', '0.9000'], ['HD95', '2.0000']]
+    document = make_doc([
+        ExportSection('Summary', [
+            ExportHeading('Label 1 · Cases: 1'),
+            ExportTable(headers=['Metric', 'Value'], rows=rows, keep_together=True),
+            ExportParagraph('Empty GT cases: 0 · Empty prediction cases: 0', 'note'),
+            ExportHeading('Label 2 · Cases: 1'),
+            ExportTable(headers=['Metric', 'Value'], rows=rows, keep_together=True),
+            ExportHeading('Next section'),
+        ]),
+    ], note=None, warnings=[], metadata=[])
+    _, out = roundtrip(document)
+    assert len(out.tables) == 2
+    # The whole first table, including its last row, stays with the note after it.
+    assert all(_row_keeps_next(row) for row in out.tables[0].rows)
+    # The second table stays together but does not bind its last row to the next heading.
+    assert all(_row_keeps_next(row) for row in out.tables[1].rows[:-1])
+    assert not _row_keeps_next(out.tables[1].rows[-1])
+    # Default tables keep their old flow behaviour: only row-level cantSplit applies.
+    default = ExportTable(headers=['Metric', 'Value'], rows=rows)
+    _, out_default = roundtrip(make_doc([ExportSection('Plain', [default])], note=None, warnings=[], metadata=[]))
+    assert not any(_row_keeps_next(row) for row in out_default.tables[0].rows)
+
+
 # --------------------------------------------------------------------------
 # orientation: true landscape sections, grouped tables, footer on every section
 # --------------------------------------------------------------------------
@@ -531,6 +562,7 @@ def test_landscape_sections_group_consecutive_tables_and_restore_portrait():
                 ExportTable(headers=['Metric', 'A', 'B'], rows=[['DSC', '0.8', '0.9']], landscape=True),
                 ExportHeading('Label 2'),
                 ExportTable(headers=['Metric', 'A', 'B'], rows=[['HD95', '2.0', '1.5']], landscape=True),
+                ExportParagraph('Summary footnote stays with its landscape tables.', 'note'),
             ],
         ),
         ExportSection(
@@ -573,6 +605,9 @@ def test_landscape_sections_group_consecutive_tables_and_restore_portrait():
     assert section_index_of(doc.tables[1]._tbl) == 1
     assert section_index_of(heads['Label 2']._p) == 1
     assert section_index_of(doc.tables[2]._tbl) == 1
+    # A trailing note belongs to the landscape summary, not a new portrait page.
+    summary_note = para_by_text(doc, 'Summary footnote stays with its landscape tables.')
+    assert section_index_of(summary_note._p) == 1
     # portrait table stays in section 0, and the landscape-only 'Pairs' heading is in section 3
     assert section_index_of(doc.tables[0]._tbl) == 0
     h1 = {p.text: p for p in doc.paragraphs if p.style.name == 'Heading 1'}
@@ -1005,6 +1040,9 @@ def test_integration_report_docx(native_exports, lang):
 
     # summary tables: every mean/SD/CI/n matches metrics.json
     for label, tbl in zip(labels, summary_tables):
+        # Each small per-label table is one unit with its empty-case note. This keeps
+        # Word from orphaning the note at the top of the next page.
+        assert all(_row_keeps_next(row) for row in tbl.rows)
         metrics = data['summary'][label]['metrics']
         assert len(tbl.rows) == 1 + len(METRIC_KEYS)
         for mi, key in enumerate(METRIC_KEYS):
@@ -1081,11 +1119,20 @@ def test_integration_compare_docx(native_exports, lang):
 
     orientations = _assert_footers_and_page_setup(doc, doc.core_properties.comments)
     assert orientations == [WD_ORIENT.PORTRAIT, WD_ORIENT.LANDSCAPE, WD_ORIENT.PORTRAIT, WD_ORIENT.LANDSCAPE, WD_ORIENT.PORTRAIT]
+    # The note explaining excluded summary columns follows the final landscape
+    # table and must stay in that section. Otherwise Word starts a new portrait
+    # page for a single orphan callout before the portrait demo gallery.
+    assert section_index_of(para_by_text(doc, t['excluded_note'])._p) == 1
 
     # summary: two landscape label tables in ONE landscape section
     summary_tables = [tbl for tbl in doc.tables if len(tbl.columns) == 12]
     labels = list(data['summary'])
     assert len(summary_tables) == len(labels) == 2
+    # Small summary tables stay on one page. Only the final table is bound to the
+    # explanatory note that follows all labels; earlier ones end before the next heading.
+    for i, tbl in enumerate(summary_tables):
+        assert all(_row_keeps_next(row) for row in tbl.rows[:-1])
+        assert _row_keeps_next(tbl.rows[-1]) == (i == len(summary_tables) - 1)
     for label, tbl in zip(labels, summary_tables):
         assert section_index_of(tbl._tbl) == 1
         assert sum(col.width.cm for col in tbl.columns) == pytest.approx(25.7, abs=0.3)

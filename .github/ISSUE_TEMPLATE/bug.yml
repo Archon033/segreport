@@ -1,0 +1,62 @@
+name: Bug 报告
+description: 可复现的崩溃、数值或原生导出问题（请使用合成或可共享数据）
+title: "[Bug] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先简单检查：segreport --version 是否是最新版本，segreport demo --out demo_out 能否复现？
+        **不要上传患者数据、真实 DICOM、受限数据或未脱敏的截图。** 可以用合成输入/最少文字描述来说明问题。安全问题请按 SECURITY.md 私下报告，不要发在这里。
+  - type: input
+    id: version
+    attributes:
+      label: segreport 版本
+      placeholder: "输出 segreport --version，例如 segreport 0.3.3"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 操作系统、Python、安装方式与所选 extras
+      placeholder: "例如 Windows 11 / Python 3.12 / pip install segreport[dicom,export]"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 最小复现步骤和命令
+      description: 请把路径替换为你愿意公开的地方；若命令对合成 demo 不成立，请先尝试构造最小合成输入。
+      placeholder: "1. … 2. … 3. 预期：… 实际：…"
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: 实际输出和错误信息
+      description: 粘贴文字或已脱敏的日志；如有必要附一个**只含合成数据**的最小夹具。
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 主要涉及
+      options:
+        - 安装或 CLI
+        - PNG / NIfTI / DICOM SEG 输入校验
+        - 指标 / bootstrap / compare 数值
+        - HTML 报告或图表
+        - DOCX 导出（含 Word 版式）
+        - PDF 导出
+        - 文档 / 示例 / CI
+        - 不确定
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 数据与版本确认
+      options:
+        - label: 我已确认这不是安全问题，且页面内容不含患者、可识别影像或其他受限/敏感数据。
+          required: true
