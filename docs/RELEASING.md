@@ -4,9 +4,30 @@
 
 ## 当前状态
 
-当前版本：**v0.3.1（2026-12-25 已发布）**。这是 PDF 多标签摘要分页的补丁版，内容与实测范围见 [`REAL_WORLD_TRIAL.md`](REAL_WORLD_TRIAL.md)。
+当前版本：**v0.3.2（2026-12-25 已发布）**。这是发布后代码审计发现的校验缺口补丁：拒绝面内漂移的 DICOM SEG 堆叠和显式前景标签 0；不扩大支持范围，不改变合法输入的结果。
 
-### v0.3.1（2026-12-25）
+### v0.3.2（2026-12-25）
+
+- **修复与边界**：`f0abcf3`（`fix(validation): reject DICOM in-plane drift and zero foreground labels`）在解码像素前，将每个切片层的参考原点与首层比较，并分别投影到首帧单位行、列方向。任一方向的面内残差超过既有 `POSITION_ATOL=0.001 mm` 即抛 `DataValidationError`，指出层号、投影位置与行/列偏移。旧版只检查同层原点一致与法向投影间距，会静默接受面内剪切或平移堆叠并把投影间距当成真实层距，可能低估毫米表面距离。同时报告与配对比较的显式 `labels`/`--labels` 含 0（单独或混合正标签）时在评测前退出 1；自动发现、正的显式标签和 `--ignore` 不变。合法轴位、面内旋转与斜向规则堆叠仍按原法向间距读取。详见 [`CHANGELOG.md`](../CHANGELOG.md) 与 [`DESIGN_FAQ.md`](DESIGN_FAQ.md)。
+- **测试**：本地 Windows Python 3.12 套件 **265 passed in 40.47s**（254 项既有 + 11 项新增；最终计数含新增回归）。修复前红测 9 项失败：3 种漂移均未报错，报告的 `(0,1,2)` 与比较的 `(0,1,2)` 都静默成功，`report`/`compare --labels 0,1` 都返回 0。新增覆盖合法斜向规则堆叠、容差内微小舍入、轴位剪切/多段整体平移/斜向侧漂拒绝，以及配置与 CLI 的零标签拒绝。
+- **发布提交与 CI**：修复提交 `f0abcf3`，发布准备提交 `9c87d6f70a422eb458cfb74322adb8171487ac37`（`release: prepare v0.3.2 correctness patch`），附注标签 `v0.3.2`（tag 对象 `2bda4efcb7a0cc2bd4bd6e631140df3d90c91c3b`）指向该发布提交。该提交的 CI 在 Python 3.11/3.12 上全部成功：main run [51809118746](https://github.com/Archon033/segreport/actions/runs/51809118746)，tag run [51809118858](https://github.com/Archon033/segreport/actions/runs/51809118858)，修复分支 run [51809104213](https://github.com/Archon033/segreport/actions/runs/51809104213)。
+- **OIDC 手动发布**：仍无长期 token。先 `target=testpypi`：2026-12-25T15:46:07Z 触发 run [51809361561](https://github.com/Archon033/segreport/actions/runs/51809361561)，Build distributions 与 Publish to TestPyPI success，正式 PyPI job skipped；下载安装该 wheel 实测后，才派发 `target=pypi`：15:50:48Z 触发 run [51809936055](https://github.com/Archon033/segreport/actions/runs/51809936055)，Build distributions 与 Publish to PyPI success，TestPyPI job skipped。两者 `headSha` 均为发布提交 `9c87d6f`。
+- **索引文件、大小与 SHA-256**（从各自 `/pypi/segreport/0.3.2/json` 下载实际文件核对，摘要与大小都等于索引元数据）：
+  - TestPyPI：`segreport-0.3.2-py3-none-any.whl` **94,335 字节**，SHA-256 `1a06dc7df0f45adbe5b83c6385040d455b55ae80f30be60cb96afc114dc8abb7`，索引登记上传时间 `2026-12-25T15:46:55.291506Z`；`segreport-0.3.2.tar.gz` **1,691,872 字节**，SHA-256 `eb366a582fa25e4657ac92b1190fe6d321b9e7fadbfd776f585b26004bf7bbbc`，上传时间 `15:46:56.375381Z`。
+  - 正式 PyPI：`segreport-0.3.2-py3-none-any.whl` **94,335 字节**，SHA-256 `d784b129cbb73edead6359fd1bd905733010310b6967a9c8813bc0f0b7a1a9d8`，上传时间 `2026-12-25T15:51:33.827191Z`；`segreport-0.3.2.tar.gz` **1,691,896 字节**，SHA-256 `9027dbcfe126d0dae8d57bb5d2b30dc794decd91789f8ac3b72bf58514b6a53f`，上传时间 `15:51:35.237436Z`。
+  - 两个索引的版本 JSON 均为 HTTP 200、`version=0.3.2`、`requires_python>=3.10`、extras 为 `dicom`、`export`、`dev`；核心 Requires-Dist 仍是 numpy、scipy、nibabel、Pillow、Jinja2、matplotlib，可选依赖约束未变。`/simple/segreport/` 在两边均返回 HTTP 200 并列出 0.3.2 的 wheel、sdist 及其 provenance；首次缓存轮询时 simple 页尚未显示，随后重新请求确认。
+- **GitHub Release**：[v0.3.2](https://github.com/Archon033/segreport/releases/tag/v0.3.2)，标题 `segreport v0.3.2`，`publishedAt=2026-12-25T15:55:08Z`，非 draft、非 prerelease。附件是最终发布提交的本地构建，`twine check` 两项 PASSED：wheel **94,384 字节**，SHA-256 `6dae4d1e7a592e9891731b44e87b5facc56d7e9fbeaf136d0b9cbb41d7f91ef2`，34 个成员；sdist **1,692,905 字节**，SHA-256 `8e7e8a44fb4a9590a37628a08458dbf34c563e27127722cc3ec34b63f78bd927`，95 个成员（78 文件、17 目录）。已检查两端版本为 0.3.2、归档含新的 DICOM 校验与回归测试，并保留 v0.3.1 的 PDF 修复；GitHub 返回的资产大小与摘要和本地一致。
+- **隔离安装与正反例实测**：分别从 TestPyPI 与正式 PyPI 的已下载 wheel 新建独立 venv 安装 `segreport[dicom,export]` 并解析全部 extras；运行依赖这次也经清华 PyPI 镜像安装，被验证的 wheel 直接来自相应索引下载文件。两边 `pip check` 均无损坏依赖，打印的导入路径为各自 venv 的 `site-packages` 且版本为 0.3.2；实测 pydicom 3.0.2、python-docx 1.2.0、reportlab 5.2.0。
+  - **TestPyPI 安装产物**：`demo --lang zh` 退出 0（三份 HTML）；真实公开 HCC 四标签报告的 `zh`、`en`（均 `--export docx,pdf`）与同对象中文 `compare`（`--export docx,pdf`）均退出 0。HCC 中英文 PDF 各 16 页、页脚显示 0.3.2；第 2 页为标签 1–3 各有标题、表、说明，第 3 页为标签 4 的标题、表、一条说明；中文对比 9 页，标签 4 与排除说明仍同页。两份 DOCX 回读各有 5 表、12 内嵌图、3 节、4 条空案例说明，正文/页脚显示 0.3.2。中英文报告与中文对比 JSON 除 `tool.version` 和 `generated_at` 外与正式 v0.3.1 基线相等。
+  - **正式 PyPI 安装产物**：`demo --lang zh` 退出 0；同一真实 HCC 报告中英文与中文 `compare`（均 DOCX/PDF），以及纵隔单段、斜向 ReMIND 脑部的中文报告均退出 0。HCC 中英文 PDF 各 16 页、中文对比 9 页，结构与 v0.3.1 相同且页脚/正文显示 0.3.2（中文报告 DOCX 137,021 字节、英文 136,290 字节，回读表/图/节与说明数同上）；正式 wheel 的中文报告第 3 页已栅格化目检：标签 4 标题、六行表和空案例说明同页，无截断，页脚为 0.3.2。正式安装产物的 HCC 中英文报告、中文对比以及纵隔/斜向报告共五份 JSON，除版本与生成时间外与 v0.3.1 基线相等；几何仍为 HCC `(0.78125,0.78125,5.0)` mm、纵隔 `(0.945312,0.945312,2.5)` mm、ReMIND `(1.0,1.0,0.999987454462655)` mm，`spacing_assumed=false`、无警告。另外用旧正式 v0.3.1 与修复源码对这四种报告做了同一对照，结果同样一致。
+  - **负例（合成测试夹具，不是真实资料）**：用仓库测试构造器在仓库外生成两份相同的 SEG，每层两段完整，切片原点 `[(0,0,0),(1,0,2),(2,0,4)]` mm。TestPyPI 与正式 PyPI 的安装版 CLI 均退出 1、无输出目录，报错指出 `slice level 1 (position 2 mm)` 面内偏移 `(row 1 mm, column 0 mm)`、只允许沿法向推进并给出 0.001 mm 容差。两者对真实 HCC 目录显式传 `--labels 0,1,2,3,4` 也退出 1、无输出目录，提示 `label 0 is background ... omit 0 from --labels`。
+  - 这是两个索引安装产物在已有依赖环境中的独立实测，不是干净新机器从零求解所有依赖的测试；没有进行新的真实模型推理或 Word 实渲。
+- **范围与限制（未扩大）**：前一轮六份公开真实 SEG 仍为非随机小体量研究导出选样（3 接受、3 按契约拒绝），本次审计的漂移构造是合成的，不是六个真实对象中的错读；无真实厂商变体、压缩 SEG、大体积性能、临床评价或模型性能的承诺，macOS、Python 3.10 与真实 DOCX 的 Word 自动目检仍未验证。核心 CLI/CSV/JSON 仍是 0.x 稳定基线，仍 pre-1.0；v0.3.2 不增加核心或 extras 依赖，不改变 DICOM 输入契约的支持类型，也不改变 HTML/DOCX/PDF 排版或指标。
+- **历史版本**：以下保留 v0.3.1、v0.3.0 及更早发布记录，原值不改；已发布版本号与文件不可覆盖。PyPI 项目页显示的 README/元数据以该次上传为准。
+
+### v0.3.1（历史，2026-12-25）
+
+以下为 v0.3.1 发布时的状态与实测记录，保留作历史；其记录的正式安装产物是 0.3.1。
 
 - **标签与 CI**：附注标签 `v0.3.1`（tag 对象 `300f46e928ac2d3dec3d79e1ebda63358270a6d4`）指向发布提交 `2bc85edfbf809f9d243bc13bc7983f70215731a2`。该提交的 CI 在 Python 3.11/3.12 上通过：main run [51781868982](https://github.com/Archon033/segreport/actions/runs/51781868982)，tag run [51781888735](https://github.com/Archon033/segreport/actions/runs/51781888735)，修复分支 run [51781882886](https://github.com/Archon033/segreport/actions/runs/51781882886) 也成功。CI 同时构建 sdist/wheel。
 - **正式发布流程**：`.github/workflows/publish.yml` 仍只由 `workflow_dispatch` 手动触发，OIDC Trusted Publishing，无长期 token。先发布到 TestPyPI（2026-12-25T12:03:54Z 触发，run [51782099624](https://github.com/Archon033/segreport/actions/runs/51782099624)，Build + Publish to TestPyPI success，正式 PyPI job skipped），下载并安装该 wheel 实测修复后，再发布正式 PyPI（12:08:04Z 触发，run [51782610598](https://github.com/Archon033/segreport/actions/runs/51782610598)，Build + Publish to PyPI success，TestPyPI job skipped）。两个运行的 `headSha` 均为 `2bc85ed`。
