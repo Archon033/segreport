@@ -857,15 +857,17 @@ class _PdfRenderer:
         return Paragraph(self.composer.markup(str(text or ''), self.fonts.bold), self.styles['subheading'])
 
     def _heading_with_following(self, heading, next_flows: list, avail_w: float, avail_h: float) -> list:
-        """Bind a subheading to the block that follows it.
+        """Bind a subheading to the raw flows of the block or group that follows it.
 
         ReportLab's built-in keepWithNext explicitly refuses to wrap a following
         KeepTogether (it is a container flowable), which used to leave gallery
         subheadings alone at the bottom of a page while their figure group moved
         on. Instead we build ONE flat KeepTogether containing the heading and
-        the figure's raw parts when the whole group fits on a page, or fall back
-        to the raw parts (with keepWithNext still active) for oversized groups so
-        that ReportLab can paginate them naturally. No KeepTogether is nested.
+        the group's raw flows when the whole group fits on a page, or fall back
+        to the raw flows (with keepWithNext still active) for oversized groups so
+        that ReportLab can paginate them naturally. A group is a figure's raw
+        parts or a summary table followed by its explanatory note.
+        No KeepTogether is nested.
         """
         from reportlab.platypus import KeepTogether
 
@@ -1238,7 +1240,10 @@ class _PdfRenderer:
             # Render each block to raw flowables first. Figures stay ungrouped
             # here so a preceding ExportHeading can be placed in the SAME flat
             # KeepTogether instead of sitting orphaned above a KeepTogether
-            # that ReportLab's keepWithNext refuses to bind to.
+            # that ReportLab's keepWithNext refuses to bind to. A label heading
+            # also owns its table and an immediately following note paragraph:
+            # the summary builder emits those three blocks as one visual group,
+            # and the note must not be left alone after the table fills a page.
             entries: list[tuple[object, list]] = []
             for block in (section.blocks or []):
                 if isinstance(block, ExportFigure):
@@ -1254,8 +1259,22 @@ class _PdfRenderer:
                 if isinstance(block, ExportHeading) and i + 1 < len(entries):
                     next_block, next_flows = entries[i + 1]
                     if not isinstance(next_block, ExportHeading):
-                        block_flows.extend(self._heading_with_following(flows[0], next_flows, avail_w, avail_h))
-                        i += 2
+                        # Keep a label heading, its export table and an optional
+                        # trailing note together as one block. The note is only
+                        # bound to a table: it remains an ordinary paragraph
+                        # elsewhere (for example the section-level muted intro).
+                        following = list(next_flows)
+                        consumed = 1
+                        if isinstance(next_block, ExportTable) and i + 2 < len(entries):
+                            after_block, after_flows = entries[i + 2]
+                            if (
+                                isinstance(after_block, ExportParagraph)
+                                and str(getattr(after_block, 'role', '') or '').strip() == 'note'
+                            ):
+                                following.extend(after_flows)
+                                consumed = 2
+                        block_flows.extend(self._heading_with_following(flows[0], following, avail_w, avail_h))
+                        i += 1 + consumed
                         continue
                 if isinstance(block, ExportFigure):
                     block_flows.extend(self._maybe_keep(flows, avail_w, avail_h))

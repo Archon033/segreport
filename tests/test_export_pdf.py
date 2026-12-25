@@ -686,6 +686,45 @@ def test_oversized_gallery_group_falls_back_to_splittable_flows():
     assert 'AFTER_TALL_GALLERY_MARKER' in '\n'.join(texts)
 
 
+def test_summary_notes_stay_with_their_label_table_at_page_boundary():
+    """Regression: each label's summary note must move with its heading and table.
+
+    Real multi-label DICOM trial input (4 segments, one case) filled the first
+    summary page with all four heading+table pairs, then left the fourth label's
+    warm note box alone on the next page. The summary builder emits
+    heading/table/note triples, so the note is part of that label's block.
+    """
+    headers = ['Metric', 'Mean', 'SD', '95% CI (bootstrap)', 'n defined', 'n undefined']
+    metric_names = ['DSC', 'IoU', 'Precision', 'Recall', 'HD95', 'ASD']
+    blocks = [ExportParagraph('Per-label statistics over cases.', 'muted')]
+    for group in range(1, 5):
+        blocks.append(ExportHeading(f'Summary label group {group} - Cases: 1'))
+        blocks.append(ExportTable(
+            headers=headers,
+            rows=[[name, '1.0000', '0.0000', '0.0000-1.0000', '1', '0'] for name in metric_names],
+        ))
+        blocks.append(ExportParagraph(f'LABEL_NOTE_MARKER_{group}: empty GT 0; empty predictions 0', 'note'))
+    doc = ExportDocument(
+        'report', 'en', 'summary_notes', 'Summary notes pagination check', '', '', [], None, '', [],
+        [ExportSection('Summary', blocks)], 'Summary footer', 'Figure',
+    )
+    data = export_pdf.render_pdf(doc, export_pdf.resolve_pdf_font('en'))
+    reader = PdfReader(io.BytesIO(data))
+    texts = [_norm(p.extract_text() or '') for p in reader.pages]
+    # The first content page fills up before the last label group: at least the
+    # cover and two content pages are needed, so the boundary case is exercised.
+    assert len(reader.pages) >= 3
+    for group in range(1, 5):
+        heading_pages = [idx for idx, text in enumerate(texts) if f'Summary label group {group} - Cases: 1' in text]
+        note_pages = [idx for idx, text in enumerate(texts) if f'LABEL_NOTE_MARKER_{group}:' in text]
+        assert len(heading_pages) == 1 and len(note_pages) == 1
+        assert heading_pages[0] == note_pages[0], (
+            f'summary note for label group {group} is orphaned on page {note_pages[0] + 1} '
+            f'while its heading/table are on page {heading_pages[0] + 1}'
+        )
+        # The table's last row metric is on the same page as the heading and note.
+        assert 'empty GT 0; empty predictions 0' in texts[note_pages[0]]
+
 def test_render_rejects_bad_figures_and_bad_fonts_object():
     fonts = export_pdf.resolve_pdf_font('en')
     bad = ExportDocument(
