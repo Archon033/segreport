@@ -2,7 +2,7 @@
 
 在公开的 **Kvasir-SEG** 息肉分割数据上训练小型 U-Net，用 segreport 的 `report` 与 `compare` 做真实数据评测。最初是一次 A/B 配对观察；v0.3.0 在同一示例内补做了可续跑的 **2³ 全因子 × 3 训练种子（24 次）** 与 **5 折互斥 CV × {A,B}（10 次）** 共 34 次训练，用来拆开损失 / 训练轮数 / 增强的混杂并量化训练与划分随机性。完整的结果、逐案例错误分析与限制见 [`docs/CASE_STUDY_KVASIR.md`](../../docs/CASE_STUDY_KVASIR.md)；研究派生表口径见 [`results/study/README.md`](results/study/README.md)；这里只放怎么跑和实测摘要。
 
-> 数据集仅限研究与教育用途；商业使用需向发布方申请书面许可。请引用 Jha et al., *Kvasir-SEG: A Segmented Polyp Dataset*, MMM 2020。数据、训练权重、预测 PNG 与原始训练日志都被 `.gitignore` 排除；仓库只提交 `results/` 里的指标表、报告与叠加图等派生结果（其中 `results/study/` 为小型聚合 CSV/JSON）。**这是一个很小的案例研究，不是 SOTA，也不是基准榜单或临床验证；实验结论只限本数据、本模型与本协议。**
+> 数据、训练权重、预测 PNG 与原始训练日志都被 `.gitignore` 排除；仓库只提交 `results/` 里的指标表、报告与叠加图等派生结果（其中 `results/study/` 为小型聚合 CSV/JSON）。**这是一个很小的案例研究，不是 SOTA，也不是基准榜单或临床验证；实验结论只限本数据、本模型与本协议。**
 
 ## 环境
 
@@ -134,10 +134,12 @@ Linux/macOS 将 `.venv/Scripts/python.exe` 换成 `.venv/bin/python`。也可以
 
 ## 许可与引用
 
-数据来源：[Simula Research Laboratory · Kvasir-SEG](https://datasets.simula.no/kvasir-seg/)。使用该数据或报告实验结果时请引用 Jha, D., Smedsrud, P. H., Riegler, M. A., Halvorsen, P., de Lange, T., Johansen, D., & Johansen, H. D. (2020). *Kvasir-SEG: A Segmented Polyp Dataset*. MMM 2020. [DOI: 10.1007/978-3-030-37734-2_37](https://doi.org/10.1007/978-3-030-37734-2_37)。
+`segreport` 源代码采用 MIT 许可证（见 [`LICENSE`](../../LICENSE)）。`examples/kvasir_seg/results/` 中的 35 张叠加 PNG、3 份内嵌叠加图的 HTML 报告，以及 `docs/screenshots/kvasir_compare.png`，均源自公开 [Kvasir-SEG 数据集](https://datasets.simula.no/kvasir-seg/)的真实内镜帧。这些素材不适用本仓的 MIT 许可，仍受原数据集使用条款约束，仅供**非商业科研与教学演示（research and educational purposes only）**，严禁用于临床诊断。原条款允许的二次使用须保留 Jha et al. (2020) 的文献引用和 Simula 署名；公开可下载及注明引用本身并不授予再分发权。
 
-数据仅限科研与教育，商用须向发布方取得书面许可。本示例仅用于**非临床研究与教育**，不用于诊断、治疗或临床决策。仓库的代码许可证不授予 Kvasir-SEG 图像权利。
+权利人可[提交 Issue](https://github.com/Archon033/segreport/issues/new) 要求移除；维护者将立即下架相关展示并替换为合成示例。
 
-`results/report_a/overlays/`（9 张）、`results/report_b/overlays/`（8 张）与 `results/compare/overlays/`（18 张）的 PNG 均使用真实内镜帧作为底图，不是纯统计图。对应的三份 HTML 也内嵌了此类图像；案例截图 `docs/screenshots/kvasir_compare.png` 同样需纳入分发审查。公开下载与引用条款不能单独证明这些衍生图可再分发。请勿把它们复制到新的公开发布物，除非已向发布方确认授权；未确认时，优先发布不含帧像素的指标表和统计图，或用合成示例替代叠加层，并在本地用 `run_eval.sh` 复现真实图。
+官方数据源由 Simula Research Laboratory 托管；数据来源署名：Simula Research Laboratory / Vestre Viken Health Trust。引用数据或基于该数据的实验结果时，请使用以下文献：
 
-逐文件清单见 [IMAGE_INVENTORY.md](IMAGE_INVENTORY.md)。
+> Debesh Jha, Pia H. Smedsrud, Michael A. Riegler, Pål Halvorsen, Thomas de Lange, Dag Johansen, and Håvard D. Johansen. “Kvasir-SEG: A Segmented Polyp Dataset.” In *MultiMedia Modeling (MMM 2020)*, Lecture Notes in Computer Science 11962, pp. 451–462. Springer, Cham, 2020. [DOI: 10.1007/978-3-030-37734-2_37](https://doi.org/10.1007/978-3-030-37734-2_37).
+
+完整引用和 BibTeX 见[第三方素材声明](../../THIRD_PARTY_NOTICES.md#kvasir-seg-citation)。逐文件清单见 [IMAGE_INVENTORY.md](IMAGE_INVENTORY.md)。本仓声明不代表已取得单独的书面再分发授权；如对拟议的再使用或再分发有疑问，请先联系数据发布方。

@@ -1,8 +1,8 @@
 # Kvasir-SEG derived image inventory
 
-The following 35 tracked overlay PNGs use resized Kvasir-SEG endoscopy frames, not synthetic or chart-only backgrounds. The corresponding `results/report_a/report.html`, `results/report_b/report.html`, and `results/compare/compare.html` embed 10, 10, and 20 image payloads respectively; all 35 standalone PNGs are embedded byte-for-byte. Removing the standalone files alone would not remove the frame pixels from the repository.
+The following 35 tracked overlay PNGs use resized Kvasir-SEG endoscopy frames, not synthetic or chart-only backgrounds. The corresponding `results/report_a/report.html`, `results/report_b/report.html`, and `results/compare/compare.html` embed 10, 10, and 20 image payloads respectively; all 35 standalone PNGs are embedded byte-for-byte.
 
-Also review `docs/screenshots/kvasir_compare.png` before redistributing the case-study material. See [the example README](README.md#许可与引用) for dataset attribution and redistribution guidance.
+The overlays, the three HTML reports and [`docs/screenshots/kvasir_compare.png`](../../docs/screenshots/kvasir_compare.png) are retained for non-commercial research and educational demonstrations only, not for clinical diagnosis. All contain real Kvasir-SEG endoscopy pixels and are outside the MIT license. See the [full citation and BibTeX](../../THIRD_PARTY_NOTICES.md#kvasir-seg-citation), the [third-party asset notice](../../THIRD_PARTY_NOTICES.md), and the [example README](README.md#许可与引用). No separate written permission to redistribute is claimed.
 
 ## Standalone overlays
 

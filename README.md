@@ -240,7 +240,7 @@ B clearly improves the overlap metrics in that run (the paired Δ 95% CIs for DS
 
 The additional 34 runs show that the DSC gain is repeatable in direction but not in size: B−A ranges from +0.0743 to +0.2726 across the three seeds (mean +0.1598, sample SD 0.1019), and ΔDSC is positive in all five CV folds (+0.0639 to +0.2736; pooled out-of-fold +0.1300, CI [+0.1158, +0.1436]). In the factorial decomposition, longer training (epochs main effect on DSC +0.1035) and soft Dice (+0.0977) contribute positively in this setup, while the original augmentation has a **negative** main effect (−0.0489 on DSC, same direction in all three seeds). Precision and HD95 are not consistently improved. These are descriptive findings from three seeds, one small model and one dataset; configuration 110 (Dice, 25 epochs, no augmentation) was the observed best on the same test split, not an independently confirmed winner. All six metrics, seed-level and fold-level results, attribution, negative outcomes and limitations are in [`docs/CASE_STUDY_KVASIR.md`](docs/CASE_STUDY_KVASIR.md).
 
-> This is a small single-dataset study with a 482,737-parameter U-Net, not a state-of-the-art result or clinical evidence. Only three training seeds and a fixed selection-free final-epoch policy were studied; the test cases were reused to compare configurations, the reported intervals are descriptive (no p-values or multiple-comparison correction), and the original augmentation result is specific to this setup. The dataset is for research and education only; commercial use needs written permission; cite Jha et al., MMM 2020. Data, weights and raw prediction PNGs are not committed; only the metrics tables, reports, overlays and compact study aggregates under `results/` are.
+> This is a small single-dataset study with a 482,737-parameter U-Net, not a state-of-the-art result or clinical evidence. Only three training seeds and a fixed selection-free final-epoch policy were studied; the test cases were reused to compare configurations, the reported intervals are descriptive (no p-values or multiple-comparison correction), and the original augmentation result is specific to this setup. Data, weights and raw prediction PNGs are not committed; only the metrics tables, reports, overlays and compact study aggregates under `results/` are.
 
 ## Metrics and rules
 
@@ -315,4 +315,8 @@ Released changes are recorded in [`CHANGELOG.md`](CHANGELOG.md); directions unde
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE).
+`segreport` source code is licensed under MIT (see [`LICENSE`](LICENSE)). The 35 overlay PNGs and three HTML reports with embedded overlays under `examples/kvasir_seg/results/`, plus `docs/screenshots/kvasir_compare.png`, derive from real endoscopy frames in the public [Kvasir-SEG dataset](https://datasets.simula.no/kvasir-seg/). These assets are excluded from this repository's MIT license and remain subject to the original dataset terms. They are provided for **non-commercial research and educational purposes only** and must not be used for clinical diagnosis. Reuse allowed by the dataset terms must retain the Jha et al. (2020) citation and Simula attribution. Public availability and citation alone do not grant redistribution rights.
+
+Rights holders may [open an issue](https://github.com/Archon033/segreport/issues/new) to request removal; the maintainers will promptly take down the affected displays and replace them with synthetic examples.
+
+See the [third-party notices](THIRD_PARTY_NOTICES.md#kvasir-seg-citation) for the full citation and BibTeX.

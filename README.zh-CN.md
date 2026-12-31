@@ -249,7 +249,7 @@ B 在那一次运行中的重叠指标明显更好（DSC、IoU、Recall、Precis
 
 新增的 34 次运行表明，DSC 的提升方向可重复，但幅度不可用一个数概括：三个训练种子的 B−A 在 +0.0743 到 +0.2726 之间（均值 +0.1598，样本 SD 0.1019），5 折交叉验证的 ΔDSC 全部为正（逐折 +0.0639 到 +0.2736；合并 OOF +0.1300，CI [+0.1158, +0.1436]）。全因子分解在本设定下显示：延长训练（对 DSC 的主效应 +0.1035）与 soft Dice（+0.0977）有正向贡献，而原始增强的主效应为**负**（DSC −0.0489，三个种子方向一致）。Precision 与 HD95 没有稳定收益。这些只是来自 3 个种子、一个小模型、一个数据集的描述性结果；配置 110（Dice、25 epochs、无增强）在同一测试划分上观测最好，但尚未经独立确认。完整六项指标、逐种子/逐折结果、归因、负面结果与限制见 [`docs/CASE_STUDY_KVASIR.md`](docs/CASE_STUDY_KVASIR.md)。
 
-> 这是单个数据集、482,737 参数小型 U-Net 的小型研究，不是 SOTA 或临床证据。只研究了 3 个训练种子，并固定取最后一个 epoch、不用测试集选模；但同一测试集被反复用于比较多个配置，区间为描述性（没有 p 值或多重比较校正），增强的负面结果只适用于本设定。数据仅限研究/教育用途，商业使用需书面许可；必须引用 Jha et al., MMM 2020。数据、权重与原始预测 PNG 不入库，仓库只提交 `results/` 中的指标表、报告、叠加图与紧凑的研究聚合表。
+> 这是单个数据集、482,737 参数小型 U-Net 的小型研究，不是 SOTA 或临床证据。只研究了 3 个训练种子，并固定取最后一个 epoch、不用测试集选模；但同一测试集被反复用于比较多个配置，区间为描述性（没有 p 值或多重比较校正），增强的负面结果只适用于本设定。数据、权重与原始预测 PNG 不入库，仓库只提交 `results/` 中的指标表、报告、叠加图与紧凑的研究聚合表。
 
 ## 指标与口径
 
@@ -324,4 +324,8 @@ tests/              266 个 pytest 测试
 
 ## 许可证
 
-MIT，见 [`LICENSE`](LICENSE)。
+`segreport` 源代码采用 MIT 许可证（见 [`LICENSE`](LICENSE)）。`examples/kvasir_seg/results/` 中的 35 张叠加 PNG、3 份内嵌叠加图的 HTML 报告，以及 `docs/screenshots/kvasir_compare.png`，均源自公开 [Kvasir-SEG 数据集](https://datasets.simula.no/kvasir-seg/)的真实内镜帧。这些素材不适用本仓的 MIT 许可，仍受原数据集使用条款约束，仅供**非商业科研与教学演示（research and educational purposes only）**，严禁用于临床诊断。原条款允许的二次使用须保留 Jha et al. (2020) 的文献引用和 Simula 署名；公开可下载及注明引用本身并不授予再分发权。
+
+权利人可[提交 Issue](https://github.com/Archon033/segreport/issues/new) 要求移除；维护者将立即下架相关展示并替换为合成示例。
+
+完整引用和 BibTeX 见[第三方素材声明](THIRD_PARTY_NOTICES.md#kvasir-seg-citation)。
