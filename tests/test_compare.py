@@ -204,6 +204,7 @@ def test_compare_html_is_self_contained_and_paper_styled(basic):
     assert '@media print' in html and '@page' in html
     assert 'baseline (A)' not in lower  # metadata uses the human label, not a raw key
     assert 'Baseline A' in html and 'Candidate B' in html
+    assert '<dd>./path/to/pred_a</dd>' in html and '<dd>./path/to/pred_b</dd>' in html
 
 
 def test_compare_csv_rows_and_hand_checked_values(basic):

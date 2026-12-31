@@ -135,6 +135,7 @@ table.compare-pairs td:last-child { text-align: left; max-width: 320px; min-widt
   <h3>{{ t.limitations_title }}</h3>
   <ol>{% for m in limitations %}<li>{{ m }}</li>{% endfor %}</ol>
   <p class="reproduce"><strong>{{ t.reproduce }}</strong></p>
+  <p class="muted">{{ t.reproduce_paths }}</p>
   <pre><code>{{ reproduce }}</code></pre>
 </section>
 <footer>{{ footer }}</footer>

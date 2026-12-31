@@ -466,9 +466,9 @@ def test_explicit_pdf_font_with_path_containing_spaces(tmp_path, dataset, capsys
     assert not (out / 'report.docx').exists()
     j = json.loads((out / 'metrics.json').read_text(encoding='utf-8'))
     assert j['config']['export_formats'] == ['pdf']
-    assert Path(j['config']['pdf_font']) == font
+    assert j['config']['pdf_font'] == './path/to/font.ttf'
     html = (out / 'report.html').read_text(encoding='utf-8')
-    assert '--export pdf' in html and '--pdf-font' in html
+    assert '--export pdf' in html and '--pdf-font ./path/to/font.ttf' in html
     raw, reader = _pdf_open(out / 'report.pdf')
     text = _norm('\n'.join(page.extract_text() or '' for page in reader.pages))
     assert i18n.get_strings(lang)['title'] in text

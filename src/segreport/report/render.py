@@ -4,7 +4,7 @@ import base64
 import csv
 import json
 import re
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import TYPE_CHECKING
 
 from jinja2 import Environment, FileSystemLoader
@@ -45,11 +45,25 @@ def _quote_arg(value: str) -> str:
     return f'"{value}"' if any(ch.isspace() for ch in value) else value
 
 
+def _display_path(value: Path, placeholder: str) -> str:
+    """Keep relative inputs usable; do not publish machine-specific roots."""
+    text = str(value)
+    windows = PureWindowsPath(text)
+    if Path(text).is_absolute() or windows.drive or windows.root:
+        return f'./path/to/{placeholder}'
+    return text
+
+
 def _reproduce_command(bundle: ReportBundle) -> str:
     cfg = bundle.config
-    parts = ['segreport', 'report', '--gt', _quote_arg(str(cfg.gt_dir)), '--pred', _quote_arg(str(cfg.pred_dir)), '--out', _quote_arg(str(cfg.out_dir))]
+    parts = [
+        'segreport', 'report',
+        '--gt', _quote_arg(_display_path(cfg.gt_dir, 'gt')),
+        '--pred', _quote_arg(_display_path(cfg.pred_dir, 'pred')),
+        '--out', _quote_arg(_display_path(cfg.out_dir, 'out')),
+    ]
     if cfg.images_dir is not None:
-        parts += ['--images', _quote_arg(str(cfg.images_dir))]
+        parts += ['--images', _quote_arg(_display_path(cfg.images_dir, 'images'))]
     if cfg.labels is not None:
         parts += ['--labels', ','.join(str(v) for v in cfg.labels)]
     if cfg.ignore_labels:
@@ -67,7 +81,7 @@ def _reproduce_command(bundle: ReportBundle) -> str:
     if getattr(cfg, 'export_formats', ()):
         parts += ['--export', ','.join(normalize_export_formats(cfg.export_formats))]
     if getattr(cfg, 'pdf_font', None) is not None:
-        parts += ['--pdf-font', _quote_arg(str(cfg.pdf_font))]
+        parts += ['--pdf-font', _quote_arg(_display_path(cfg.pdf_font, 'font.ttf'))]
     return ' '.join(parts)
 
 
@@ -239,9 +253,9 @@ def _json_data(bundle: ReportBundle) -> dict:
         'note': bundle.note,
         'warnings': list(bundle.warnings),
         'config': {
-            'gt_dir': str(cfg.gt_dir),
-            'pred_dir': str(cfg.pred_dir),
-            'images_dir': str(cfg.images_dir) if cfg.images_dir is not None else None,
+            'gt_dir': _display_path(cfg.gt_dir, 'gt'),
+            'pred_dir': _display_path(cfg.pred_dir, 'pred'),
+            'images_dir': _display_path(cfg.images_dir, 'images') if cfg.images_dir is not None else None,
             'labels': list(bundle.labels),
             'ignore_labels': [int(v) for v in cfg.ignore_labels],
             'spacing': [float(v) for v in bundle.spacing],
@@ -251,7 +265,7 @@ def _json_data(bundle: ReportBundle) -> dict:
             'seed': cfg.seed,
             'lang': cfg.lang,
             'export_formats': list(getattr(cfg, 'export_formats', ())),
-            'pdf_font': str(cfg.pdf_font) if getattr(cfg, 'pdf_font', None) is not None else None,
+            'pdf_font': _display_path(cfg.pdf_font, 'font.ttf') if getattr(cfg, 'pdf_font', None) is not None else None,
         },
         'summary': {
             str(ls.label): {

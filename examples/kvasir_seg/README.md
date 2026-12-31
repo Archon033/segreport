@@ -134,4 +134,10 @@ Linux/macOS 将 `.venv/Scripts/python.exe` 换成 `.venv/bin/python`。也可以
 
 ## 许可与引用
 
-Kvasir-SEG 仅限研究与教育用途，商业使用需书面许可。引用：Jha, D., Smedsrud, P.H., Riegler, M.A., Halvorsen, P., de Lange, T., Johansen, D., Johansen, H.D. *Kvasir-SEG: A Segmented Polyp Dataset.* MMM 2020.
+数据来源：[Simula Research Laboratory · Kvasir-SEG](https://datasets.simula.no/kvasir-seg/)。使用该数据或报告实验结果时请引用 Jha, D., Smedsrud, P. H., Riegler, M. A., Halvorsen, P., de Lange, T., Johansen, D., & Johansen, H. D. (2020). *Kvasir-SEG: A Segmented Polyp Dataset*. MMM 2020. [DOI: 10.1007/978-3-030-37734-2_37](https://doi.org/10.1007/978-3-030-37734-2_37)。
+
+数据仅限科研与教育，商用须向发布方取得书面许可。本示例仅用于**非临床研究与教育**，不用于诊断、治疗或临床决策。仓库的代码许可证不授予 Kvasir-SEG 图像权利。
+
+`results/report_a/overlays/`（9 张）、`results/report_b/overlays/`（8 张）与 `results/compare/overlays/`（18 张）的 PNG 均使用真实内镜帧作为底图，不是纯统计图。对应的三份 HTML 也内嵌了此类图像；案例截图 `docs/screenshots/kvasir_compare.png` 同样需纳入分发审查。公开下载与引用条款不能单独证明这些衍生图可再分发。请勿把它们复制到新的公开发布物，除非已向发布方确认授权；未确认时，优先发布不含帧像素的指标表和统计图，或用合成示例替代叠加层，并在本地用 `run_eval.sh` 复现真实图。
+
+逐文件清单见 [IMAGE_INVENTORY.md](IMAGE_INVENTORY.md)。

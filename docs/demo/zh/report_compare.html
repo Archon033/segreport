@@ -106,8 +106,8 @@ table.compare-pairs td:last-child { text-align: left; max-width: 320px; min-widt
     <div><dt>工具版本</dt><dd>0.3.3</dd></div>
     <div><dt>输入类型</dt><dd>png</dd></div>
     <div><dt>标签</dt><dd>1, 2</dd></div>
-    <div class="wide"><dt>基线 A（对照）</dt><dd>F:\1\tmp\segreport_release_033\demo_zh\2d\pred</dd></div>
-    <div class="wide"><dt>候选 B</dt><dd>F:\1\tmp\segreport_release_033\demo_zh\2d\pred_b</dd></div>
+    <div class="wide"><dt>基线 A（对照）</dt><dd>./path/to/pred</dd></div>
+    <div class="wide"><dt>候选 B</dt><dd>./path/to/pred_b</dd></div>
     <div class="wide"><dt>间距</dt><dd>0.25 × 0.25 mm</dd></div>
   </dl>
   <div class="note" role="note">演示预测 A、B 都是对真值的受控扰动，不是模型输出。B 在缺块、过分割上更接近真值，在平移案例上故意更差，用来同时演示改善与退化。</div>
@@ -358,7 +358,7 @@ table.compare-pairs td:last-child { text-align: left; max-width: 320px; min-widt
   <h3>限制</h3>
   <ol><li>置信区间只描述被评测的这些案例，不是泛化性能的证明。案例未必是任何实际人群的随机样本，配对少时区间会很宽、不稳定。</li><li>如果 A、B 的未定义情况存在系统性差异（例如 B 更常输出空掩码），配对均值只代表两边都有定义的那部分案例，需结合未定义计数一起解读。</li><li>对齐规则与单份报告一致：不做重采样、配准或方向校正；形状、间距不一致直接报错；2D PNG 间距默认 1×1 像素并标记为假设。</li><li>DICOM SEG 对比依赖可选组件 pydicom，仅支持原生未压缩（非封装）的 BINARY Segmentation Storage 规则网格：单层（2D）或完整等距的多层（3D）。GT、A、B 的间距、方向、原点与切片位置必须在容差内一致；不做重采样。</li><li>不做模型推理：两组预测均按原样评测。</li><li>画廊只展示每个标签每种排序的前 top-k，不是全部案例；全部案例见逐例配对表。</li></ol>
   <p class="reproduce"><strong>复现命令</strong></p>
-  <pre><code>segreport compare --gt F:\1\tmp\segreport_release_033\demo_zh\2d\gt --pred-a F:\1\tmp\segreport_release_033\demo_zh\2d\pred --pred-b F:\1\tmp\segreport_release_033\demo_zh\2d\pred_b --out F:\1\tmp\segreport_release_033\demo_zh\2d\compare --labels 1,2 --spacing 0.25,0.25 --top-k 3 --bootstrap 500 --lang zh</code></pre>
+  <pre><code>segreport compare --gt ./path/to/gt --pred-a ./path/to/pred --pred-b ./path/to/pred_b --out ./path/to/out --labels 1,2 --spacing 0.25,0.25 --top-k 3 --bootstrap 500 --lang zh</code></pre>
 </section>
 <footer>由 segreport 0.3.3 生成。所有图表与图片已内嵌在本文件中，无需联网即可查看。</footer>
 </main>

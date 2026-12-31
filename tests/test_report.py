@@ -280,9 +280,11 @@ def test_images_directory_used(tmp_path):
     )
     paths = run_report(cfg)
     assert Path(paths['report']).is_file()
-    assert list((root / 'out' / 'overlays').glob('*.png'))
+    overlay, = (root / 'out' / 'overlays').glob('*.png')
+    with Image.open(overlay) as image:
+        assert image.convert('RGB').getpixel((0, 0)) == (49, 49, 49)  # the overlay dims the background
     j = json.loads((root / 'out' / 'metrics.json').read_text(encoding='utf-8'))
-    assert j['config']['images_dir'] == str(img_dir)
+    assert j['config']['images_dir'] == './path/to/images'
 
 
 def test_auto_labels_discovered_from_data(tmp_path):

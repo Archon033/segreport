@@ -11,7 +11,7 @@ from jinja2 import Environment, FileSystemLoader
 from ..compare import METRIC_KEYS, CompareBundle, is_higher_better
 from ..io.loader import binary_mask, load_case
 from . import charts, i18n
-from .render import DASH, METRIC_NAMES, _fmt, _fmt6, _quote_arg, paper_css
+from .render import DASH, METRIC_NAMES, _display_path, _fmt, _fmt6, _quote_arg, paper_css
 from .export import normalize_export_formats
 
 
@@ -34,13 +34,13 @@ def _reproduce_command(bundle: CompareBundle) -> str:
     cfg = bundle.config
     parts = [
         'segreport', 'compare',
-        '--gt', _quote_arg(str(cfg.gt_dir)),
-        '--pred-a', _quote_arg(str(cfg.pred_a_dir)),
-        '--pred-b', _quote_arg(str(cfg.pred_b_dir)),
-        '--out', _quote_arg(str(cfg.out_dir)),
+        '--gt', _quote_arg(_display_path(cfg.gt_dir, 'gt')),
+        '--pred-a', _quote_arg(_display_path(cfg.pred_a_dir, 'pred_a')),
+        '--pred-b', _quote_arg(_display_path(cfg.pred_b_dir, 'pred_b')),
+        '--out', _quote_arg(_display_path(cfg.out_dir, 'out')),
     ]
     if cfg.images_dir is not None:
-        parts += ['--images', _quote_arg(str(cfg.images_dir))]
+        parts += ['--images', _quote_arg(_display_path(cfg.images_dir, 'images'))]
     if cfg.labels is not None:
         parts += ['--labels', ','.join(str(v) for v in cfg.labels)]
     if cfg.ignore_labels:
@@ -58,7 +58,7 @@ def _reproduce_command(bundle: CompareBundle) -> str:
     if getattr(cfg, 'export_formats', ()):
         parts += ['--export', ','.join(cfg.export_formats)]
     if getattr(cfg, 'pdf_font', None) is not None:
-        parts += ['--pdf-font', _quote_arg(str(cfg.pdf_font))]
+        parts += ['--pdf-font', _quote_arg(_display_path(cfg.pdf_font, 'font.ttf'))]
     return ' '.join(parts)
 
 
@@ -190,8 +190,8 @@ def _build_view(bundle: CompareBundle) -> dict:
         'kind': bundle.kind,
         'labels_text': ', '.join(str(v) for v in bundle.labels),
         'spacing_text': t['spacing_assumed'] if bundle.spacing_assumed else ' × '.join(f'{v:g}' for v in bundle.spacing) + ' mm',
-        'baseline_dir': str(cfg.pred_a_dir),
-        'candidate_dir': str(cfg.pred_b_dir),
+        'baseline_dir': _display_path(cfg.pred_a_dir, 'pred_a'),
+        'candidate_dir': _display_path(cfg.pred_b_dir, 'pred_b'),
         'note': bundle.note,
         'warnings': list(bundle.warnings),
         'summary_rows': _summary_views(bundle),
@@ -215,10 +215,10 @@ def _json_data(bundle: CompareBundle) -> dict:
         'note': bundle.note,
         'warnings': list(bundle.warnings),
         'config': {
-            'gt_dir': str(cfg.gt_dir),
-            'pred_a_dir': str(cfg.pred_a_dir),
-            'pred_b_dir': str(cfg.pred_b_dir),
-            'images_dir': str(cfg.images_dir) if cfg.images_dir is not None else None,
+            'gt_dir': _display_path(cfg.gt_dir, 'gt'),
+            'pred_a_dir': _display_path(cfg.pred_a_dir, 'pred_a'),
+            'pred_b_dir': _display_path(cfg.pred_b_dir, 'pred_b'),
+            'images_dir': _display_path(cfg.images_dir, 'images') if cfg.images_dir is not None else None,
             'labels': list(bundle.labels),
             'ignore_labels': [int(v) for v in cfg.ignore_labels],
             'spacing': [float(v) for v in bundle.spacing],
@@ -228,7 +228,7 @@ def _json_data(bundle: CompareBundle) -> dict:
             'seed': cfg.seed,
             'lang': cfg.lang,
             'export_formats': list(getattr(cfg, 'export_formats', ())),
-            'pdf_font': str(cfg.pdf_font) if getattr(cfg, 'pdf_font', None) is not None else None,
+            'pdf_font': _display_path(cfg.pdf_font, 'font.ttf') if getattr(cfg, 'pdf_font', None) is not None else None,
         },
         'summary': {
             str(ls.label): {

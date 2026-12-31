@@ -80,7 +80,7 @@ npx -y playwright@latest screenshot --full-page --viewport-size=1280,900 "file:/
 npx -y playwright@latest screenshot --full-page --viewport-size=390,844 "file:///$(pwd)/demo_out/report_2d.html" .review/after_2d_mobile.png
 ```
 
-Windows 上 `file:///F:/1/segreport/demo_out/report_2d.html` 这种写法即可；如果临时目录权限异常，设置 `TMP` / `TEMP` / `MPLCONFIGDIR` 到可写目录。`.review/` 是本地检查目录，不进版本库。
+Windows 上 `file:///path/to/segreport/.review/report_2d.html` 这种写法即可；如果临时目录权限异常，设置 `TMP` / `TEMP` / `MPLCONFIGDIR` 到可写目录。`.review/` 是本地检查目录，不进版本库。
 
 截图重点看三处：页头信息是否齐全、图表标签是否被遮挡、390 px 宽时是否出现整页横向溢出（表格在自己的容器内滚动是允许的）。
 

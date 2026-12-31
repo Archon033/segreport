@@ -4066,7 +4066,7 @@ z
   <h2><span class="secno">5</span>方法与口径</h2>
   <ol><li>逐标签 one-vs-rest 评测；ignore 标签在计算任何指标前被移除（置为背景）。</li><li>DSC = 2TP / (2TP + FP + FN)；IoU = TP / (TP + FP + FN)；Precision = TP / (TP + FP)；Recall = TP / (TP + FN)。</li><li>HD95 / ASD 使用表面体素（前景减去其 4/6 邻域腐蚀结果），用带间距的欧氏距离变换求两个方向的表面距离；合并两个方向后取第 95 百分位为 HD95、均值为 ASD。</li><li>空集规则：两边都空 -&gt; DSC = IoU = 1、HD95 = ASD = 0、Precision/Recall 未定义；单边为空 -&gt; DSC = IoU = 0，受影响的指标未定义。未定义值不进入聚合，但会计数。</li><li>聚合只使用有定义的值；有定义案例数至少为 2 时，给出案例级 bootstrap 的 95% CI（500 次重采样，随机种子 0）。</li></ol>
   <p class="reproduce"><strong>复现命令</strong></p>
-  <pre><code>segreport report --gt F:\1\tmp\segreport_release_033\demo_zh\3d\gt --pred F:\1\tmp\segreport_release_033\demo_zh\3d\pred --out F:\1\tmp\segreport_release_033\demo_zh\3d\report --labels 1 --top-k 3 --bootstrap 500 --lang zh</code></pre>
+  <pre><code>segreport report --gt ./path/to/gt --pred ./path/to/pred --out ./path/to/out --labels 1 --top-k 3 --bootstrap 500 --lang zh</code></pre>
 </section>
 
 <section id="limitations">

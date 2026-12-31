@@ -4,11 +4,11 @@
 
 ## 1. 试用环境与方法
 
-- 仓库、editable 安装之外的干净 venv：`F:/1/tmp/segreport_trial/venv`，Python 3.12.14。
+- 仓库、editable 安装之外的干净 venv：`../segmentation-trial/venv`，Python 3.12.14。
 - 安装正式 PyPI wheel `segreport-0.3.0-py3-none-any.whl`（93,117 字节，SHA-256 `9026779b657ef7ee6cfaefc55761496932e0ed4583e68ab75d52e242d19f13d1`，与正式索引元数据一致）及其 `[dicom,export]` 全部依赖。官方索引本次下载超时；wheel 用此前从正式 PyPI 下载并核对过摘要的文件，依赖从清华 PyPI 镜像解析，在全新 venv 完整安装。`pip check`：无损坏依赖；`segreport.__version__ == '0.3.0'` 且 `segreport.__file__` 指向试用 venv 的 `site-packages`。
 - 主要运行依赖：numpy 2.5.5、scipy 1.18.1、nibabel 5.5.0、Pillow 13.0.0、Jinja2 3.1.6、matplotlib 3.11.2、pydicom 3.0.2、python-docx 1.2.0、reportlab 5.2.0、lxml 6.2.1、fonttools 4.69.1。
 - 试用工具与产品依赖隔离：`idc-index` 0.14.0 / `idc-index-data` 26.0.0 安装在单独的 `tooling` 目录用于定位和下载公开数据；PyMuPDF、pypdf、python-docx、pywin32 等 QA 库取自项目开发 venv。它们都不是 segreport 声明依赖。
-- 原始数据、输出、栅格图与分析脚本均在仓库外 `F:/1/tmp/segreport_trial/`，未提交。下面的证据可在该试用目录复查；仓库只保留本记录、修复与回归测试。
+- 原始数据、输出、栅格图与分析脚本均在仓库外 `../segmentation-trial`，未提交。下面的证据可在该试用目录复查；仓库只保留本记录、修复与回归测试。
 
 ## 2. 真实 Kvasir 端到端
 
